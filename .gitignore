@@ -10,7 +10,11 @@ node_modules/
 # Build outputs
 dist/
 build/
+coverage/
 *.log
+
+# Generated embeddings (rebuild with `npm run embed`)
+server/data/vectors/
 
 # IDE
 .vscode/

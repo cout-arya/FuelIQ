@@ -27,18 +27,6 @@ afterAll(async () => {
   await mongoServer.stop();
 });
 
-jest.mock('ioredis', () => {
-  return jest.fn().mockImplementation(() => {
-    return {
-      get: jest.fn().mockResolvedValue(null),
-      set: jest.fn().mockResolvedValue('OK'),
-      setex: jest.fn().mockResolvedValue('OK'),
-      del: jest.fn().mockResolvedValue(1),
-      quit: jest.fn().mockResolvedValue('OK'),
-    };
-  });
-}, { virtual: true });
-
 beforeEach(() => {
   // Catch both generateContent and embedContent dynamically
   nock('https://generativelanguage.googleapis.com')
@@ -65,7 +53,7 @@ beforeEach(() => {
     })
     .post(/models\/.*:embedContent/)
     .reply(200, {
-      embedding: { values: Array(1536).fill(0.1) }
+      embedding: { values: Array(3072).fill(0.1) }
     });
 });
 

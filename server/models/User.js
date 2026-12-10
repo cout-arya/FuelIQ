@@ -4,8 +4,7 @@ const bcrypt = require('bcryptjs');
 const UserSchema = new mongoose.Schema({
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true },
-    googleId: { type: String, index: true },
-    password: { type: String },
+    password: { type: String, required: true },
 
     // FuelIQ Nutrition Profile
     profile: {
@@ -130,7 +129,7 @@ UserSchema.methods.getMacroTargets = function (isTrainingDay = true) {
             fatPercent = 0.30;
     }
 
-    // Training day adjustment: +15% carbs, -10% fats on training days
+    // Rest days: slightly fewer calories, fewer carbs and a little more fat
     if (!isTrainingDay) {
         calories -= 150;
         carbPercent -= 0.05;
@@ -140,8 +139,13 @@ UserSchema.methods.getMacroTargets = function (isTrainingDay = true) {
     const protein = Math.round(weight * proteinPerKg);
     const proteinCalories = protein * 4;
     const remainingCalories = calories - proteinCalories;
-    const carbs = Math.round((remainingCalories * carbPercent) / 4);
-    const fats = Math.round((remainingCalories * fatPercent) / 9);
+
+    // carbPercent/fatPercent describe how the *remaining* calories are split.
+    // Normalise them so the split always adds up to 100% (previously only ~70%
+    // of the remaining calories were allocated, so targets were too low).
+    const splitTotal = carbPercent + fatPercent;
+    const carbs = Math.round((remainingCalories * (carbPercent / splitTotal)) / 4);
+    const fats = Math.round((remainingCalories * (fatPercent / splitTotal)) / 9);
 
     return {
         calories: Math.round(calories),
@@ -156,11 +160,16 @@ UserSchema.methods.matchPassword = async function (enteredPassword) {
 };
 
 UserSchema.pre('save', async function (next) {
-    if (!this.isModified('password')) {
-        next();
+    // Important: return early. Without the return, next() advanced the save
+    // pipeline while the hook kept running and re-hashed the existing hash on
+    // every profile/onboarding save, which locked users out of their account.
+    if (!this.isModified('password') || !this.password) {
+        return next();
     }
+
     const salt = await bcrypt.genSalt(10);
     this.password = await bcrypt.hash(this.password, salt);
+    next();
 });
 
 // Auto-calculate TDEE on profile save

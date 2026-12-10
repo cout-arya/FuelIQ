@@ -101,9 +101,12 @@ const completeOnboarding = asyncHandler(async (req, res) => {
 
     const { profile } = req.body;
 
-    // Set all profile fields from onboarding
+    // Set all profile fields from onboarding. `user.profile` is a Mongoose
+    // subdocument, so spreading it directly leaks internal keys and can fail
+    // validation on nested paths (e.g. trainingSchedule) — convert it first.
     if (profile) {
-        user.profile = { ...user.profile, ...profile };
+        const existingProfile = user.profile ? user.profile.toObject() : {};
+        user.profile = { ...existingProfile, ...profile };
     }
 
     user.onboardingComplete = true;

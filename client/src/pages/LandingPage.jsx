@@ -1,5 +1,5 @@
 import { Link, Navigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import { motion } from 'framer-motion';
 import { IoFlame, IoNutrition, IoSpeedometer, IoShield, IoChevronForward, IoCheckmarkCircle, IoChatbubblesOutline, IoHardwareChipOutline, IoFastFoodOutline, IoLaptopOutline, IoStarOutline } from 'react-icons/io5';
 
@@ -22,7 +22,7 @@ const LandingPage = () => {
         {
             icon: <IoNutrition size={32} className="text-primary" />,
             title: 'Indian Food RAG Engine',
-            desc: '500+ verified Indian dishes with ICMR/NIN source data. No more 4 conflicting entries for aloo paratha.',
+            desc: 'Curated Indian food knowledge with ICMR/NIN source data. No more 4 conflicting entries for aloo paratha.',
             color: 'from-primary/20 to-primary/0'
         },
         {

@@ -1,5 +1,8 @@
 const redis = require('redis');
-require('dotenv').config({ path: '.env.docker' });
+
+// Environment variables are loaded once by app.js (dotenv.config()).
+// Do not hard-code .env.docker here: it breaks local development and can
+// silently point a dev server at production credentials.
 
 let client;
 

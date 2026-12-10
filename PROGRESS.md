@@ -16,6 +16,20 @@ This project started as **Spottr** — a gym-buddy matching app with AI-powered 
 
 ---
 
+## Current Implementation Notes (Dec 2026)
+
+> The sprint log below is a historical record of how the project was built. These are the facts about the codebase today.
+
+- **Vector store:** Pinecone (`PINECONE_INDEX_NAME`, default `fueliq-nutrition`). The old JSON vector store was replaced by `scripts/migrateToPinecone.js`.
+- **Embeddings:** `gemini-embedding-001`, 3072 dimensions, shared by indexing and querying through `server/config/embeddings.js`. Indexing uses `RETRIEVAL_DOCUMENT`; queries use `RETRIEVAL_QUERY`. The previous `text-embedding-004` (768-dim) query path did not match the 3072-dim index, so Pinecone rejected every query and RAG silently returned nothing.
+- **Dates:** day boundaries, weekly windows and streaks use IST (UTC+05:30) via `server/utils/dateHelpers.js`, independent of the server timezone.
+- **Caching:** Redis caches successful GET responses for one hour; user cache keys are invalidated on writes. Redis is optional.
+- **Tests:** 7 Jest suites / 31 tests using an in-memory MongoDB and mocked Gemini. CI runs them on Node 20 and 22.
+- **Dish lookup:** `/api/nutrition/search` and `/api/nutrition/dish/:id` are a real keyword search over the curated knowledge files (~480 parsed entries), separate from the Pinecone RAG flow.
+- **Removed:** the stale Spottr-era `ProfileSetup.jsx`, `cropImage.js`, and the duplicate `utils/embedNutrition.js` script.
+
+---
+
 ## Sprint Log
 
 ### Sprint 1 — Foundation & Cleanup
@@ -178,11 +192,11 @@ The app features a sleek dark theme with warm orange accents. The landing page h
 
 #### What I Did
 
-**1. Indian Food Knowledge Base (70+ Entries)**
-Created `server/data/indian_foods_kb.txt` — a comprehensive ICMR/NIN-referenced nutrition database covering staples (roti, paratha, naan, rice, dosa, idli), dals & legumes, vegetables/sabzi, non-veg dishes (chicken curry, biryani, tandoori, keema), dairy, snacks & street food, full meal combos, portion context adjustments (home/restaurant/dhaba), and cooking method calorie impacts.
+**1. Indian Food Knowledge Base (curated entries)**
+Created `server/data/indian_foods_kb.txt` — an ICMR/NIN-referenced nutrition database covering staples (roti, paratha, naan, rice, dosa, idli), dals & legumes, vegetables/sabzi, non-veg dishes (chicken curry, biryani, tandoori, keema), dairy, snacks & street food, full meal combos, portion context adjustments (home/restaurant/dhaba), and cooking method calorie impacts. It is split across several files in `server/data/` and `knowledge/nutrition/`.
 
 **2. Embedding Pipeline Script**
-Built `server/scripts/embed_knowledge.js` that reads all knowledge base files, chunks by section headers, generates 3072-dim Gemini embeddings with rate limiting, and saves to the vector store. Result: **23 embedded chunks** from 6 source files. RAG scores now hit **0.795** for exact matches.
+Built `server/scripts/embed_knowledge.js` that reads all knowledge base files, chunks by section headers, generates 3072-dim Gemini embeddings with rate limiting, and saves them to the vector store. At the time this produced 23 chunks from 6 source files with ~0.80 similarity on exact matches. Today the scripts also support `npm run pinecone:migrate` and `npm run pinecone:check`.
 
 **3. UTC Date Bug Fix**
 Found meals were being saved but not displayed — the frontend sent UTC-based date strings while the server stored local IST midnight. Fixed by removing the client-side date parameter and letting the server compute "today" consistently.
@@ -210,14 +224,14 @@ Server (Node.js + Express)
 
 AI Pipeline
   ├── Gemini Flash 2.5 (NLP parsing + plan generation)
-  ├── Gemini Embedding (food entity vectorization)
-  ├── JSON Vector Store (500+ Indian dishes)
-  ├── Cosine Similarity Search (top-3 retrieval)
+  ├── Gemini Embedding (gemini-embedding-001, 3072-dim)
+  ├── Pinecone vector index (top-3 retrieval)
   └── OpenRouter Fallback (reliability)
 
 Database
   ├── MongoDB (User, MealLog, MealPlan, WeightLog)
-  └── JSON Vector Store (nutrition embeddings)
+  ├── Redis (GET response cache, optional)
+  └── Pinecone (nutrition embeddings)
 ```
 
 ---
@@ -232,7 +246,7 @@ Database
 | Backend | Node.js + Express | Same team knowledge from Spottr |
 | Database | MongoDB + Mongoose | Flexible documents for variable meal data |
 | AI | Gemini Flash 2.5 | Fast, cheap, handles Hinglish well |
-| RAG | Custom vector store + Gemini Embeddings | 768-dim, cosine similarity, <2ms search |
+| RAG | Pinecone + gemini-embedding-001 | 3072-dim, cosine similarity, top-3 retrieval |
 | Auth | JWT + bcryptjs | Stateless, no third-party service needed |
 
 ---

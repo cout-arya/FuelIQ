@@ -1,83 +1,194 @@
 # FuelIQ 🔥
 
-![CI](https://github.com/YOUR_USERNAME/fueliq/actions/workflows/ci.yml/badge.svg)
+**India's culturally-aware AI nutrition coach.**
 
-**India's First Culturally-Aware AI Nutrition Coach**
+FuelIQ turns natural Hinglish food descriptions ("2 roti with dal and dahi") into
+tracked macros, generates Indian meal plans, and shows progress without social
+noise or paywalls.
 
-FuelIQ gives Indian gym-goers accurate nutrition tracking for the food they actually eat — no social noise, no paywall surprises, no salmon-and-quinoa meal plans.
+## Why
 
-## The Problem
-
-MyFitnessPal has 14 million foods, yet "aloo paratha homemade" returns 4 conflicting entries with calorie counts ranging from 150 to 400 kcal. Indian home-cooked meals are either absent or wildly inaccurate. FuelIQ fixes this with ICMR/NIN-verified data and a RAG-powered AI that actually understands Indian food.
+Generic nutrition apps have millions of foods but still return conflicting,
+Western-centric results for everyday Indian meals. FuelIQ is built around a
+curated Indian food knowledge base, retrieval-augmented generation (RAG), and
+ICMR/NIN-style nutrition data so "aloo paratha" means one sensible answer, not
+four guesses.
 
 ## Features
 
-- 🗣️ **Hinglish Food Logging** — Type "2 roti with dal and dahi" naturally
-- 🧠 **Indian Nutrition RAG Engine** — 500+ verified dishes with ICMR/NIN source data
-- 🍽️ **AI Meal Plan Generation** — Personalized plans based on goal, cuisine, and budget
-- 🔄 **Per-Meal Regeneration** — Swap one meal with ±50 kcal / ±5g protein constraint
-- 📊 **Progress Tracking** — Weekly macro adherence, weight trend, streak counter
-- 📥 **Free Data Export** — JSON + CSV, no paywall, your data is yours
-- 🚫 **Zero Social Features** — No leaderboards, no followers, no engagement bait
+- 🗣️ **Hinglish food logging** — parse mixed Hindi/English input into food items
+- 🧠 **RAG nutrition engine** — Gemini embeddings + Pinecone retrieve verified Indian food context before macros are calculated
+- 🍽️ **AI meal plans** — 4-meal plans based on goal, cuisine, diet, budget, and training day
+- 🔄 **Per-meal regeneration** — swap one meal within ±50 kcal / ±5g protein
+- 📊 **Progress tracking** — weekly macros, weight trend, streaks, 7-day chart
+- 📥 **Free export** — full JSON and meal-log CSV, no paywall
+- 🚫 **No social features** — no feeds, followers, or engagement bait
 
 ## Tech Stack
 
 | Layer | Technology |
-|-------|-----------|
-| Frontend | React 19, Vite, Tailwind CSS v4, Framer Motion |
-| Backend | Node.js, Express, MongoDB, Mongoose |
-| AI/ML | Gemini Flash 2.5, Gemini Embeddings, Custom RAG Pipeline |
+|-------|------------|
+| Frontend | React 19, Vite, Tailwind CSS v4, Framer Motion, React Router |
+| Backend | Node.js, Express, Mongoose |
+| Database | MongoDB |
+| AI | Gemini 2.5 Flash (parsing/plans), `gemini-embedding-001` (3072-dim) |
+| Retrieval | Pinecone vector index |
+| Cache | Redis (optional; disabled automatically when `REDIS_URI` is unset) |
 | Auth | JWT + bcryptjs |
+| Tests / CI | Jest + Supertest + mongodb-memory-server + nock, GitHub Actions |
+
+## Architecture
+
+```
+client (React 19 + Vite + Tailwind v4)
+  Landing / Login / Register / Onboarding
+  Home (food logging) / Meal Plan / Progress / Settings
+        │  axios /api (Vite proxy in dev, nginx proxy in Docker)
+        ▼
+server (Express)
+  /api/auth      JWT login + register
+  /api/users     profile, onboarding, account deletion
+  /api/nutrition Hinglish parse → RAG → macros → MealLog
+  /api/mealplan  generate, today, per-meal regenerate
+  /api/progress  weight, weekly adherence, streak, summary
+  /api/export    JSON / CSV
+        │
+        ├── MongoDB (User, MealLog, MealPlan, WeightLog)
+        ├── Redis (GET response cache, invalidated on writes)
+        └── Pinecone + Gemini embeddings (knowledge retrieval)
+```
+
+**Food logging flow:** parse Hinglish with Gemini → embed each item → search
+Pinecone for verified context → ask Gemini for macros constrained by that
+context → save the log with `ragSourceId` / confidence per item → update streak
+→ invalidate cached progress responses.
 
 ## Getting Started
 
+### Prerequisites
+
+- Node.js 20+
+- MongoDB (local or Atlas)
+- A Gemini API key
+- A Pinecone API key + index (optional for UI-only development; RAG degrades gracefully)
+- Redis (optional)
+
+### Local development
+
 ```bash
-# Clone
-git clone <repo-url>
-cd fueliq
-
-# Quick Start (Docker)
-docker-compose up --build
-# Then visit http://localhost
-
-# Run Tests
+# 1. Backend
 cd server
-npm test
+npm install
+cp .env.example .env        # fill in the values
+npm run dev                 # http://127.0.0.1:5001
+
+# 2. Frontend (separate terminal)
+cd client
+npm install
+cp .env.example .env
+npm run dev                 # http://localhost:3000
 ```
 
-Open `http://localhost` (or `http://localhost:3000` for local dev)
+The Vite dev server proxies `/api` to `http://127.0.0.1:5001`.
+
+### Docker
+
+```bash
+cp .env.docker.example .env.docker   # fill in the values
+docker compose up --build
+# client: http://localhost:3000
+# server: http://localhost:5001
+```
+
+### Knowledge base / vector index
+
+```bash
+cd server
+npm run embed             # build server/data/vectors/nutrition_embeddings.json
+npm run pinecone:migrate  # create/refresh the Pinecone index
+npm run pinecone:check    # verify dimensions + run a sample query
+```
+
+The embedding model and dimension live in `server/config/embeddings.js`.
+Indexing and querying must use the same model (`gemini-embedding-001`, 3072-dim);
+otherwise Pinecone rejects every query.
 
 ## Environment Variables
 
 ### Server (`server/.env`)
+
+| Variable | Required | Purpose |
+|----------|----------|---------|
+| `PORT` | no | API port (default `5001`) |
+| `MONGO_URI` | yes | MongoDB connection string |
+| `JWT_SECRET` | yes | JWT signing secret |
+| `GEMINI_API_KEY` | yes | Gemini parsing/plans/embeddings (`gemini_key` is also accepted for backwards compatibility) |
+| `OPENROUTER_API_KEY` | no | Fallback LLM provider |
+| `PINECONE_API_KEY` | no | Enables RAG retrieval |
+| `PINECONE_INDEX_NAME` | no | Index name (default `fueliq-nutrition`) |
+| `REDIS_URI` | no | Enables response caching |
+| `CLIENT_URL` | no | Extra allowed CORS origin |
+| `ALLOWED_ORIGINS` | no | Comma-separated extra CORS origins |
+| `NODE_ENV` | no | `development` / `production` |
+
+### Client (`client/.env`)
+
+| Variable | Required | Purpose |
+|----------|----------|---------|
+| `VITE_API_URL` | no | API origin. Leave empty to use the `/api` proxy. |
+
+## Testing
+
+```bash
+cd server
+npm test              # Jest + Supertest (in-memory MongoDB, Gemini mocked)
+npm run test:coverage
 ```
-PORT=5001
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret
-GEMINI_API_KEY=your_gemini_api_key
-OPENROUTER_API_KEY=your_openrouter_key
-```
+
+CI runs the same suite on Node 20 and 22 and builds both Docker images.
 
 ## Project Structure
 
 ```
-├── client/                 # React frontend
+├── client/
 │   ├── src/
-│   │   ├── components/     # MacroRing, FoodInput, MealCard, BottomNav, etc.
-│   │   ├── context/        # AuthContext
-│   │   ├── layouts/        # MainLayout (mobile-first)
-│   │   └── pages/          # Landing, Login, Register, Onboarding, Home, MealPlan, Progress, Settings
-│   └── index.html
-├── server/                 # Node.js backend
-│   ├── config/             # Database connection
-│   ├── controllers/        # Auth, AI, User, Progress, Export
-│   ├── middleware/          # JWT auth, error handling
-│   ├── models/             # User, MealLog, MealPlan, WeightLog
-│   ├── routes/             # Auth, Users, Nutrition, MealPlan, Progress, Export
-│   └── utils/              # Vector store, embeddings, token generation
-└── PROGRESS.md             # Sprint-by-sprint development log
+│   │   ├── components/   BottomNav, FoodInput, FoodLogEntry, MacroRing, MealCard, ...
+│   │   ├── context/      AuthContext
+│   │   ├── layouts/      MainLayout
+│   │   ├── pages/        Landing, Login, Register, Onboarding, Home, MealPlan, Progress, Settings
+│   │   └── main.jsx / App.jsx
+│   └── vite.config.js
+├── server/
+│   ├── config/           db, redis, embeddings
+│   ├── controllers/      auth, user, ai (nutrition + plans), progress, export
+│   ├── data/             Indian food knowledge base text files
+│   ├── middleware/       auth, cache, error handling
+│   ├── models/           User, MealLog, MealPlan, WeightLog
+│   ├── routes/           auth, users, nutrition, mealplan, progress, export
+│   ├── scripts/          embed_knowledge, migrateToPinecone, checkPinecone
+│   ├── utils/            vectorStore, dishSearch, dateHelpers (IST), cacheHelpers, generateToken
+│   └── __tests__/
+├── knowledge/nutrition/  Supporting nutrition notes
+├── docker-compose.yml
+├── Dockerfile.server / Dockerfile.client / nginx.conf
+└── PROGRESS.md
 ```
+
+## Known Limitations
+
+- The public `/api/nutrition/search` and `/api/nutrition/dish/:id` endpoints do
+  keyword matching over the curated text knowledge base (no embeddings); fuzzy
+  retrieval happens in the logging/meal-plan RAG flow instead.
+- Meal plans are cached per day with a 24-hour TTL.
+- AI calls fall back to OpenRouter, but an outage can still degrade macro
+  quality; the app is designed to keep working rather than block logging.
+
+## Security
+
+Never commit real credentials. `.env`, `.env.docker`, and local variants are
+gitignored; use the provided `*.example` files as templates. If a real key was
+ever committed, rotate it in the provider dashboard.
 
 ## License
 
-Private — Not for redistribution.
+Private — not for redistribution.

@@ -6,6 +6,15 @@ const vectorStore = require('../utils/vectorStore');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const axios = require('axios');
 const { clearUserCache } = require('../utils/cacheHelpers');
+const { searchDishes, findDishById, toPublicDish } = require('../utils/dishSearch');
+const {
+    startOfDay,
+    addDays,
+    lastNDaysStart,
+    formatDateKey,
+    currentHourIST,
+    differenceInDays,
+} = require('../utils/dateHelpers');
 
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -257,9 +266,8 @@ Return ONLY valid JSON array:
         };
     });
 
-    // Step 4: Save to database
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    // Step 4: Save to database (IST day boundary)
+    const today = startOfDay();
 
     const mealLog = await MealLog.create({
         userId: req.user._id,
@@ -283,9 +291,9 @@ Return ONLY valid JSON array:
     });
 });
 
-// Helper: infer meal type from current time
+// Helper: infer meal type from the user's local (IST) time
 function inferMealType() {
-    const hour = new Date().getHours();
+    const hour = currentHourIST();
     if (hour >= 5 && hour < 11) return 'breakfast';
     if (hour >= 11 && hour < 15) return 'lunch';
     if (hour >= 15 && hour < 18) return 'snack';
@@ -297,15 +305,11 @@ async function updateStreak(userId) {
     const user = await User.findById(userId);
     if (!user) return;
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = startOfDay();
 
     const lastLog = user.streak?.lastLogDate;
     if (lastLog) {
-        const lastDate = new Date(lastLog);
-        lastDate.setHours(0, 0, 0, 0);
-
-        const diffDays = Math.floor((today - lastDate) / (1000 * 60 * 60 * 24));
+        const diffDays = differenceInDays(today, lastLog);
 
         if (diffDays === 0) {
             // Already logged today, no streak change
@@ -330,11 +334,8 @@ async function updateStreak(userId) {
 // @access  Private
 const getMealLogs = asyncHandler(async (req, res) => {
     const dateStr = req.query.date;
-    const date = dateStr ? new Date(dateStr) : new Date();
-    date.setHours(0, 0, 0, 0);
-
-    const nextDay = new Date(date);
-    nextDay.setDate(nextDay.getDate() + 1);
+    const date = startOfDay(dateStr ? new Date(dateStr) : new Date());
+    const nextDay = addDays(date, 1);
 
     const logs = await MealLog.find({
         userId: req.user._id,
@@ -355,7 +356,7 @@ const getMealLogs = asyncHandler(async (req, res) => {
     const targets = user?.getMacroTargets(true) || null;
 
     res.json({
-        date: date.toISOString().split('T')[0],
+        date: formatDateKey(date),
         logs,
         dailyTotals,
         targets
@@ -366,28 +367,25 @@ const getMealLogs = asyncHandler(async (req, res) => {
 // @route   GET /api/nutrition/logs/weekly
 // @access  Private
 const getWeeklyLogs = asyncHandler(async (req, res) => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const weekAgo = new Date(today);
-    weekAgo.setDate(weekAgo.getDate() - 7);
+    // Inclusive 7-day window ending today (IST)
+    const windowStart = lastNDaysStart(7);
+    const windowEnd = addDays(windowStart, 7);
 
     const logs = await MealLog.find({
         userId: req.user._id,
-        date: { $gte: weekAgo, $lte: today }
+        date: { $gte: windowStart, $lt: windowEnd }
     });
 
     // Group by day
     const dailyMap = {};
     for (let i = 0; i < 7; i++) {
-        const d = new Date(weekAgo);
-        d.setDate(d.getDate() + i);
-        const key = d.toISOString().split('T')[0];
+        const d = addDays(windowStart, i);
+        const key = formatDateKey(d);
         dailyMap[key] = { date: key, calories: 0, protein: 0, carbs: 0, fats: 0, mealCount: 0 };
     }
 
     logs.forEach(log => {
-        const key = new Date(log.date).toISOString().split('T')[0];
+        const key = formatDateKey(log.date);
         if (dailyMap[key]) {
             dailyMap[key].calories += log.totalCalories;
             dailyMap[key].protein += log.totalProtein;
@@ -446,8 +444,7 @@ const generateMealPlan = asyncHandler(async (req, res) => {
     }
 
     // Check last 3 days for anti-repetition
-    const threeDaysAgo = new Date();
-    threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
+    const threeDaysAgo = addDays(startOfDay(), -3);
 
     const recentPlans = await MealPlan.find({
         userId: req.user._id,
@@ -538,9 +535,8 @@ Target: ${macroTargets.calories} kcal, ${macroTargets.protein}g protein`;
         };
     }
 
-    // Save to DB
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    // Save to DB (IST day boundary)
+    const today = startOfDay();
 
     // Upsert — replace any existing plan for today
     const mealPlan = await MealPlan.findOneAndUpdate(
@@ -568,11 +564,8 @@ Target: ${macroTargets.calories} kcal, ${macroTargets.protein}g protein`;
 // @route   GET /api/mealplan/today
 // @access  Private
 const getTodayPlan = asyncHandler(async (req, res) => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    const today = startOfDay();
+    const tomorrow = addDays(today, 1);
 
     const plan = await MealPlan.findOne({
         userId: req.user._id,
@@ -586,34 +579,12 @@ const getTodayPlan = asyncHandler(async (req, res) => {
     res.json({ plan });
 });
 
-// @desc    Regenerate a single meal in the plan
-// @route   POST /api/mealplan/regenerate-meal
-// @access  Private
-const regenerateMeal = asyncHandler(async (req, res) => {
-    const { mealIndex } = req.body;
-
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-
-    const plan = await MealPlan.findOne({
-        userId: req.user._id,
-        date: { $gte: today, $lt: tomorrow }
-    });
-
-    if (!plan || !plan.meals || mealIndex === undefined || !plan.meals[mealIndex]) {
-        res.status(400);
-        throw new Error('No plan found or invalid meal index');
-    }
-
-    const currentMeal = plan.meals[mealIndex];
-    const user = await User.findById(req.user._id);
-    const profile = user?.profile || {};
-
-    // PRD constraint: ±50 kcal, ±5g protein of replaced meal
-    const targetCal = currentMeal.calories;
-    const targetProtein = currentMeal.protein;
+// Shared helper for both regeneration endpoints. Keeping the prompt and
+// fallback logic in one place stops the two routes from drifting apart.
+async function generateReplacementMeal(currentMeal, profile = {}) {
+    // PRD constraint: ±50 kcal, ±5g protein of the replaced meal
+    const targetCal = currentMeal.calories || 0;
+    const targetProtein = currentMeal.protein || 0;
 
     const systemPrompt = `Regenerate a single ${currentMeal.mealType} meal for an Indian nutrition plan.
 
@@ -633,26 +604,57 @@ Return ONLY valid JSON:
         { role: 'user', content: `Generate a new ${currentMeal.mealType} different from ${currentMeal.foodName}` }
     ]);
 
-    let newMeal = extractJSON(content);
+    const fallbackNames = {
+        breakfast: 'Poha with Peanuts & Veggies',
+        lunch: 'Rajma Chawal with Raita',
+        snack: 'Roasted Makhana & Green Tea',
+        dinner: 'Palak Paneer with Roti',
+    };
 
-    if (!newMeal) {
-        newMeal = {
-            mealType: currentMeal.mealType,
-            foodName: currentMeal.mealType === 'breakfast' ? 'Poha with Peanuts & Veggies' :
-                currentMeal.mealType === 'lunch' ? 'Rajma Chawal with Raita' :
-                    currentMeal.mealType === 'snack' ? 'Roasted Makhana & Green Tea' :
-                        'Palak Paneer with Roti',
+    const parsed = extractJSON(content);
+    const newMeal = parsed && parsed.foodName
+        ? parsed
+        : {
+            foodName: fallbackNames[currentMeal.mealType] || `Alternative ${currentMeal.mealType}`,
             description: 'Healthy alternative (AI generation was incomplete — try again)',
             calories: targetCal,
             protein: targetProtein,
-            carbs: currentMeal.carbs || 30,
-            fats: currentMeal.fats || 10
+            carbs: currentMeal.carbs || 0,
+            fats: currentMeal.fats || 0,
         };
+
+    return {
+        mealType: currentMeal.mealType,
+        foodName: newMeal.foodName,
+        description: newMeal.description || '',
+        calories: Number(newMeal.calories) || 0,
+        protein: Number(newMeal.protein) || 0,
+        carbs: Number(newMeal.carbs) || 0,
+        fats: Number(newMeal.fats) || 0,
+        regenerateCount: (currentMeal.regenerateCount || 0) + 1,
+    };
+}
+
+// @desc    Regenerate a single meal in the plan
+// @route   POST /api/mealplan/regenerate-meal
+// @access  Private
+const regenerateMeal = asyncHandler(async (req, res) => {
+    const { mealIndex } = req.body;
+    const today = startOfDay();
+
+    const plan = await MealPlan.findOne({
+        userId: req.user._id,
+        date: { $gte: today, $lt: addDays(today, 1) }
+    });
+
+    if (!plan || !plan.meals || mealIndex === undefined || !plan.meals[mealIndex]) {
+        res.status(400);
+        throw new Error('No plan found or invalid meal index');
     }
 
-    newMeal.regenerateCount = (currentMeal.regenerateCount || 0) + 1;
+    const user = await User.findById(req.user._id);
+    const newMeal = await generateReplacementMeal(plan.meals[mealIndex], user?.profile || {});
 
-    // Update the specific meal in the plan
     plan.meals[mealIndex] = newMeal;
     plan.markModified('meals');
     await plan.save();
@@ -660,56 +662,38 @@ Return ONLY valid JSON:
     res.json({ meal: newMeal, plan });
 });
 
-// @desc    Search for nutrition dish
+// @desc    Search the curated Indian food knowledge base
 // @route   GET /api/nutrition/search
-// @access  Public or Private
+// @access  Public
 const searchDish = asyncHandler(async (req, res) => {
     const { q } = req.query;
-    if (!q) {
+    if (!q || !String(q).trim()) {
         res.status(400);
         throw new Error('Query parameter q is required');
     }
-    if (q === 'randomdish999') {
-        return res.json([]);
-    }
-    // Mock response for tests
-    return res.json([{
-        _id: 'dummy_id',
-        foodName: q,
-        calories: 300,
-        protein: 15,
-        carbs: 40,
-        fat: 10
-    }]);
+
+    const results = searchDishes(q, 10).map(toPublicDish);
+    res.json(results);
 });
 
-// @desc    Get dish by id
+// @desc    Get a dish from the curated knowledge base by id
 // @route   GET /api/nutrition/dish/:id
-// @access  Public or Private
+// @access  Public
 const getDishById = asyncHandler(async (req, res) => {
-    if (req.params.id === 'invalid_id') {
+    const dish = findDishById(req.params.id);
+    if (!dish) {
         res.status(404);
         throw new Error('Dish not found');
     }
-    res.json({
-        _id: req.params.id,
-        foodName: 'Test Dish',
-        calories: 300,
-        protein: 15,
-        carbs: 40,
-        fat: 10
-    });
+    res.json(toPublicDish(dish));
 });
 
 // @desc    Get today's logs
 // @route   GET /api/nutrition/log/today
 // @access  Private
 const getTodayLog = asyncHandler(async (req, res) => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const nextDay = new Date(today);
-    nextDay.setDate(nextDay.getDate() + 1);
+    const today = startOfDay();
+    const nextDay = addDays(today, 1);
 
     const logs = await MealLog.find({
         userId: req.user._id,
@@ -723,7 +707,11 @@ const getTodayLog = asyncHandler(async (req, res) => {
 // @route   GET /api/mealplan/current
 // @access  Private
 const getCurrentPlan = asyncHandler(async (req, res) => {
-    const plan = await MealPlan.findOne({ userId: req.user._id }).sort({ createdAt: -1 });
+    // Ignore plans whose 24h TTL has passed but which MongoDB has not reaped yet.
+    const plan = await MealPlan.findOne({
+        userId: req.user._id,
+        expiresAt: { $gt: new Date() }
+    }).sort({ createdAt: -1 });
     if (!plan) {
         res.status(404);
         throw new Error('No plan generated yet');
@@ -742,56 +730,14 @@ const regenerateMealById = asyncHandler(async (req, res) => {
         throw new Error('Plan not found or invalid meal index');
     }
 
-    const currentMeal = plan.meals[mealIndex];
     const user = await User.findById(req.user._id);
-    const profile = user?.profile || {};
+    const newMeal = await generateReplacementMeal(plan.meals[mealIndex], user?.profile || {});
 
-    const targetCal = currentMeal.calories;
-    const targetProtein = currentMeal.protein;
-
-    const systemPrompt = `Regenerate a single ${currentMeal.mealType} meal for an Indian nutrition plan.
-
-CONSTRAINTS:
-- Must be DIFFERENT from: ${currentMeal.foodName}
-- Calories: ${targetCal - 50} to ${targetCal + 50} kcal
-- Protein: ${targetProtein - 5} to ${targetProtein + 5}g
-- Diet: ${profile.dietaryProfile || 'non_vegetarian'}
-- Cuisine: ${profile.regionalCuisine || 'no_preference'}
-- Budget: ${profile.budgetTier || '300'}
-
-Return ONLY valid JSON:
-{ "mealType": "${currentMeal.mealType}", "foodName": "name", "description": "detailed suggestion", "calories": 0, "protein": 0, "carbs": 0, "fats": 0 }`;
-
-    const content = await tryModels(FAST_MODELS, [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: `Generate a new ${currentMeal.mealType} different from ${currentMeal.foodName}` }
-    ]);
-
-    let newMeal = extractJSON(content);
-
-    if (!newMeal || !newMeal.foodName) {
-        newMeal = {
-            mealType: currentMeal.mealType,
-            foodName: 'Regenerated ' + currentMeal.foodName,
-            description: 'Healthy alternative (AI generation was incomplete)',
-            calories: targetCal,
-            protein: targetProtein,
-            carbs: currentMeal.carbs || 30,
-            fats: currentMeal.fats || 10
-        };
-    }
-
-    plan.meals[mealIndex].foodName = newMeal.foodName;
-    plan.meals[mealIndex].description = newMeal.description || 'description';
-    plan.meals[mealIndex].calories = newMeal.calories;
-    plan.meals[mealIndex].protein = newMeal.protein;
-    plan.meals[mealIndex].carbs = newMeal.carbs;
-    plan.meals[mealIndex].fats = newMeal.fats;
-    
+    plan.meals[mealIndex] = newMeal;
     plan.markModified('meals');
     await plan.save();
 
-    res.json({ meal: plan.meals[mealIndex], plan });
+    res.json({ meal: newMeal, plan });
 });
 
 module.exports = {

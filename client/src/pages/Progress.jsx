@@ -44,7 +44,7 @@ const Progress = () => {
             toast.success('Weight logged!');
             setNewWeight('');
             fetchData();
-        } catch (err) {
+        } catch {
             toast.error('Failed to log weight');
         } finally {
             setLoggingWeight(false);

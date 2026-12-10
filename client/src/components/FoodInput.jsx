@@ -1,22 +1,24 @@
 import { useState } from 'react';
 import { IoSend, IoFlash } from 'react-icons/io5';
 
+const PLACEHOLDERS = [
+    '2 roti with aloo sabzi and dahi...',
+    'ate paratha from dhaba...',
+    'protein shake with banana...',
+    'idli sambar breakfast...',
+    '3 ande ka omelette with toast...',
+    'rajma chawal with salad...',
+    'poha with peanuts...',
+    'chole bhature from restaurant...',
+];
+
 const FoodInput = ({ onSubmit, isLoading }) => {
     const [text, setText] = useState('');
 
-    const placeholders = [
-        '2 roti with aloo sabzi and dahi...',
-        'ate paratha from dhaba...',
-        'protein shake with banana...',
-        'idli sambar breakfast...',
-        '3 ande ka omelette with toast...',
-        'rajma chawal with salad...',
-        'poha with peanuts...',
-        'chole bhature from restaurant...',
-    ];
-
+    // Lazily pick one placeholder per mount. The initializer only runs once,
+    // which keeps the component pure during re-renders.
     const [placeholder] = useState(
-        placeholders[Math.floor(Math.random() * placeholders.length)]
+        () => PLACEHOLDERS[Math.floor(Math.random() * PLACEHOLDERS.length)]
     );
 
     const handleSubmit = (e) => {

@@ -1,31 +1,36 @@
 const { getRedisClient } = require('../config/redis');
 
 /**
- * Clears all cache keys for a specific user that start with the given prefix
- * @param {string} userId - The user's ID
- * @param {string} prefix - The route prefix to clear (e.g., '/api/progress')
+ * Clear every cache entry for a user that starts with the given prefix.
+ *
+ * Uses SCAN instead of KEYS so it stays non-blocking on large Redis instances.
+ * Cache invalidation is best-effort: a Redis hiccup must never turn a
+ * successful write (e.g. a logged meal) into an error response.
+ *
+ * @param {string} userId
+ * @param {string} prefix - route prefix, e.g. '/api/progress'
+ * @returns {Promise<number>} number of deleted keys
  */
 const clearUserCache = async (userId, prefix = '/api') => {
     try {
         const redis = getRedisClient();
-
-        // If Redis is disabled (e.g. CI/test), skip cache invalidation entirely
-        if (!redis) {
-            return;
-        }
+        if (!redis) return 0;
 
         const pattern = `cache:${userId}:${prefix}*`;
-        
-        // Find all matching keys
-        const keys = await redis.keys(pattern);
-        
+        const keys = [];
+
+        for await (const key of redis.scanIterator({ MATCH: pattern, COUNT: 100 })) {
+            keys.push(key);
+        }
+
         if (keys.length > 0) {
             await redis.del(keys);
-            console.log(`Cleared ${keys.length} cache keys for user ${userId} matching ${prefix}`);
         }
+
+        return keys.length;
     } catch (error) {
-        console.error('Cache Invalidation Error:', error);
-        throw error;
+        console.warn(`Cache invalidation failed for user ${userId} (${prefix}):`, error.message);
+        return 0;
     }
 };
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import { IoFlame, IoChevronForward, IoChevronBack } from 'react-icons/io5';
 import axios from 'axios';
 import toast from 'react-hot-toast';

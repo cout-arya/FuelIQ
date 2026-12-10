@@ -1,50 +1,47 @@
 const { getRedisClient } = require('../config/redis');
 
 /**
- * Middleware to cache HTTP responses
- * @param {number} duration - Cache duration in seconds (default 3600s / 1h)
+ * Cache successful GET responses in Redis.
+ *
+ * Only 2xx responses are stored, and explicit no-store responses are skipped.
+ * Without those guards a transient 4xx/5xx error (or a user-specific error
+ * payload) could be replayed to every subsequent request for an hour.
+ *
+ * @param {number} duration - cache duration in seconds (default 3600)
  */
 const cacheRoute = (duration = 3600) => {
     return async (req, res, next) => {
-        // Only cache GET requests
-        if (req.method !== 'GET') {
-            return next();
-        }
+        if (req.method !== 'GET') return next();
 
         try {
             const redis = getRedisClient();
+            if (!redis || !req.user?._id) return next();
 
-            // If Redis is disabled (e.g. CI/test), skip caching entirely
-            if (!redis) {
-                return next();
-            }
-            
-            // Generate a unique key based on userId and the endpoint
-            // E.g., cache:60d5ecb54b2c1234567890ab:/api/progress/summary
             const key = `cache:${req.user._id}:${req.originalUrl}`;
-
             const cachedData = await redis.get(key);
 
             if (cachedData) {
                 return res.json(JSON.parse(cachedData));
             }
 
-            // If not in cache, intercept the res.json to save the response
             const originalJson = res.json;
             res.json = function (body) {
-                // Save to Redis asynchronously
-                redis.setEx(key, duration, JSON.stringify(body)).catch(err => {
-                    console.error('Redis Set Error:', err);
-                });
-                
-                // Call original res.json
+                const isSuccess = res.statusCode >= 200 && res.statusCode < 300;
+                const isCacheable = !String(res.getHeader('Cache-Control') || '').includes('no-store');
+
+                if (isSuccess && isCacheable) {
+                    redis.setEx(key, duration, JSON.stringify(body)).catch((err) => {
+                        console.error('Redis Set Error:', err);
+                    });
+                }
+
                 return originalJson.call(this, body);
             };
 
             next();
         } catch (error) {
             console.error('Cache Middleware Error:', error);
-            // If Redis fails, gracefully fall back to executing the route normally
+            // Fall back to running the route normally if Redis fails.
             next();
         }
     };

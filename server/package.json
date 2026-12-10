@@ -6,6 +6,9 @@
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
+    "embed": "node scripts/embed_knowledge.js",
+    "pinecone:migrate": "node scripts/migrateToPinecone.js",
+    "pinecone:check": "node scripts/checkPinecone.js",
     "test": "cross-env NODE_ENV=test jest --forceExit --detectOpenHandles",
     "test:coverage": "cross-env NODE_ENV=test jest --coverage --forceExit",
     "test:watch": "cross-env NODE_ENV=test jest --watch"

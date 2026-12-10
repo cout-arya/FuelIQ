@@ -1,24 +1,37 @@
-import { createContext, useState, useEffect, useContext } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
+import AuthContext from './authStore';
 
-const AuthContext = createContext();
+// Read the persisted session once, when the provider is created, so there is
+// no "render nothing, then flip a loading flag" pass.
+const readStoredUser = () => {
+    try {
+        return JSON.parse(localStorage.getItem('fueliq_user')) || null;
+    } catch {
+        localStorage.removeItem('fueliq_user');
+        return null;
+    }
+};
 
-export const useAuth = () => useContext(AuthContext);
+const storedUser = readStoredUser();
+if (storedUser?.token) {
+    axios.defaults.headers.common['Authorization'] = `Bearer ${storedUser.token}`;
+}
 
 export const AuthProvider = ({ children }) => {
-    const [user, setUser] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const [user, setUser] = useState(storedUser);
+    // Session hydration is synchronous, so the app is ready immediately.
+    const loading = false;
+
+    const logout = useCallback(() => {
+        localStorage.removeItem('fueliq_user');
+        delete axios.defaults.headers.common['Authorization'];
+        setUser(null);
+    }, []);
 
     useEffect(() => {
-        const userInfo = JSON.parse(localStorage.getItem('fueliq_user'));
-        if (userInfo) {
-            setUser(userInfo);
-            // Set default auth header
-            axios.defaults.headers.common['Authorization'] = `Bearer ${userInfo.token}`;
-        }
-        setLoading(false);
-
-        // Global 401 Interceptor
+        // Global 401 interceptor. `logout` is declared above (and memoised),
+        // so it is initialised when this effect runs.
         const interceptor = axios.interceptors.response.use(
             (response) => response,
             (error) => {
@@ -30,7 +43,7 @@ export const AuthProvider = ({ children }) => {
         );
 
         return () => axios.interceptors.response.eject(interceptor);
-    }, []);
+    }, [logout]);
 
     const login = async (email, password) => {
         const { data } = await axios.post('/auth/login', { email, password });
@@ -42,27 +55,34 @@ export const AuthProvider = ({ children }) => {
 
     const register = async (name, email, password) => {
         const { data } = await axios.post('/auth/register', { name, email, password });
-        localStorage.setItem('fueliq_user', JSON.stringify(data));
-        axios.defaults.headers.common['Authorization'] = `Bearer ${data.token}`;
-        setUser(data);
-        return data;
-    };
 
-    const logout = () => {
-        localStorage.removeItem('fueliq_user');
-        delete axios.defaults.headers.common['Authorization'];
-        setUser(null);
+        // Register responds with { token, user: {...} }, while login responds
+        // with a flat user object. Normalise here so the rest of the app can
+        // always read user.name / user.onboardingComplete.
+        const userData = {
+            ...(data.user || {}),
+            _id: data.user?.id,
+            token: data.token,
+            onboardingComplete: data.user?.onboardingComplete ?? false,
+        };
+
+        localStorage.setItem('fueliq_user', JSON.stringify(userData));
+        axios.defaults.headers.common['Authorization'] = `Bearer ${userData.token}`;
+        setUser(userData);
+        return userData;
     };
 
     const updateUser = (userData) => {
-        const merged = { ...user, ...userData };
-        localStorage.setItem('fueliq_user', JSON.stringify(merged));
-        setUser(merged);
+        setUser((previous) => {
+            const merged = { ...previous, ...userData };
+            localStorage.setItem('fueliq_user', JSON.stringify(merged));
+            return merged;
+        });
     };
 
     return (
         <AuthContext.Provider value={{ user, login, register, logout, updateUser, loading }}>
-            {!loading && children}
+            {children}
         </AuthContext.Provider>
     );
 };

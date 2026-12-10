@@ -46,7 +46,7 @@ const MealPlan = () => {
             const { data } = await axios.post('/mealplan/regenerate-meal', { mealIndex });
             setPlan(data.plan);
             toast.success('Meal swapped!', { icon: <IoSyncOutline className="text-primary" /> });
-        } catch (err) {
+        } catch {
             toast.error('Failed to regenerate meal');
         } finally {
             setRegeneratingIdx(null);

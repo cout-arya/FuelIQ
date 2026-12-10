@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { IoFlame, IoDownload, IoTrash, IoLogOut, IoChevronForward } from 'react-icons/io5';
@@ -66,7 +66,7 @@ const Settings = () => {
             link.click();
             window.URL.revokeObjectURL(url);
             toast.success(`Data exported as ${format.toUpperCase()}!`);
-        } catch (err) {
+        } catch {
             toast.error('Export failed');
         }
     };
@@ -76,7 +76,7 @@ const Settings = () => {
             await axios.delete('/users/account');
             toast.success('Account deleted. Goodbye.');
             logout();
-        } catch (err) {
+        } catch {
             toast.error('Failed to delete account');
         }
     };

@@ -1,6 +1,6 @@
 import React, { Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { useAuth } from './context/AuthContext';
+import { useAuth } from './context/useAuth';
 import LoadingSpinner from './components/LoadingSpinner';
 import MainLayout from './layouts/MainLayout';
 import { Toaster } from 'react-hot-toast';

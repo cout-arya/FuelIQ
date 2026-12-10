@@ -3,6 +3,7 @@ const MealLog = require('../models/MealLog');
 const MealPlan = require('../models/MealPlan');
 const WeightLog = require('../models/WeightLog');
 const User = require('../models/User');
+const { formatDateKey } = require('../utils/dateHelpers');
 
 // @desc    Export all user data as JSON
 // @route   GET /api/export/json
@@ -75,7 +76,7 @@ const exportCSV = asyncHandler(async (req, res) => {
     let csv = 'Date,Meal Type,Food Input,Calories,Protein (g),Carbs (g),Fats (g),Fibre (g)\n';
 
     mealLogs.forEach(log => {
-        const date = new Date(log.date).toISOString().split('T')[0];
+        const date = formatDateKey(log.date);
         const input = log.rawInput.replace(/,/g, ';').replace(/"/g, "'");
         csv += `${date},${log.mealType},"${input}",${log.totalCalories},${log.totalProtein},${log.totalCarbs},${log.totalFats},${log.totalFibre}\n`;
     });
