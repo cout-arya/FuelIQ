@@ -26,7 +26,10 @@ const Register = () => {
             toast.success("Account created! Let's set up your profile.");
             navigate('/onboarding');
         } catch (error) {
-            toast.error(error.response?.data?.message || 'Registration failed');
+            const message = !error.response
+                ? 'Cannot reach the server. Please try again in a moment.'
+                : error.response.data?.message || 'Registration failed';
+            toast.error(message);
         } finally {
             setLoading(false);
         }

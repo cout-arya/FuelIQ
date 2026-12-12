@@ -13,6 +13,8 @@ if (apiBase.endsWith('/api')) {
     apiBase = apiBase.slice(0, -4);
 }
 axios.defaults.baseURL = apiBase ? `${apiBase}/api` : '/api';
+// Never leave a form stuck in a loading state if the API is unreachable.
+axios.defaults.timeout = 20000;
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

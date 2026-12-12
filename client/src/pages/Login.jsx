@@ -24,7 +24,10 @@ const Login = () => {
             toast.success('Welcome back!');
             navigate(data.onboardingComplete ? '/home' : '/onboarding');
         } catch (error) {
-            toast.error(error.response?.data?.message || 'Invalid credentials');
+            const message = !error.response
+                ? 'Cannot reach the server. Please try again in a moment.'
+                : error.response.data?.message || 'Invalid credentials';
+            toast.error(message);
         } finally {
             setLoading(false);
         }
