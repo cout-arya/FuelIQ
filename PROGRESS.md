@@ -260,4 +260,4 @@ Database
 
 ---
 
-*Built by Arya Verma — pivoted from Spottr to FuelIQ because the real gap in Indian fitness tech isn't social matching, it's accurate nutrition.*
+*Built solo — pivoted from Spottr to FuelIQ because the real gap in Indian fitness tech isn't social matching, it's accurate nutrition.*

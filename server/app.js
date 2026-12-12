@@ -14,7 +14,6 @@ const allowedOrigins = [
     'http://localhost:3000',
     'http://127.0.0.1:3000',
     'http://127.0.0.1:5173',
-    'https://fueliq-1.onrender.com',
     process.env.CLIENT_URL,
     ...(process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : [])
 ].filter(Boolean);

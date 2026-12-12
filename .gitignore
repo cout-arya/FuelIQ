@@ -37,3 +37,9 @@ check_*.js
 db_error.txt
 out.txt
 embed_out.txt
+
+# Local-only / personal project files
+INTERVIEW_NOTES.md
+FuelIQ_PRD_v1.0.docx
+screenshot-bot/
+docs/
