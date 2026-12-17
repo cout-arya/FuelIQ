@@ -1,4 +1,9 @@
 const { getRedisClient } = require('../config/redis');
+const { withTimeout } = require('../utils/withTimeout');
+
+// A cache read should be effectively instant. If Redis is slow or the
+// connection is half-open, skip it and let the route hit MongoDB instead.
+const CACHE_READ_TIMEOUT_MS = 500;
 
 /**
  * Cache successful GET responses in Redis.
@@ -18,7 +23,11 @@ const cacheRoute = (duration = 3600) => {
             if (!redis || !req.user?._id) return next();
 
             const key = `cache:${req.user._id}:${req.originalUrl}`;
-            const cachedData = await redis.get(key);
+            const cachedData = await withTimeout(
+                redis.get(key),
+                CACHE_READ_TIMEOUT_MS,
+                'Redis GET'
+            );
 
             if (cachedData) {
                 return res.json(JSON.parse(cachedData));

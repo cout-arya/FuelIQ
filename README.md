@@ -126,7 +126,7 @@ otherwise Pinecone rejects every query.
 | `OPENROUTER_API_KEY` | no | Fallback LLM provider |
 | `PINECONE_API_KEY` | no | Enables RAG retrieval |
 | `PINECONE_INDEX_NAME` | no | Index name (default `fueliq-nutrition`) |
-| `REDIS_URI` | no | Enables response caching |
+| `REDIS_URI` | no | Optional response cache. If unreachable, requests fall back to MongoDB. |
 | `CLIENT_URL` | no | Extra allowed CORS origin |
 | `ALLOWED_ORIGINS` | no | Comma-separated extra CORS origins |
 | `NODE_ENV` | no | `development` / `production` |
@@ -135,7 +135,11 @@ otherwise Pinecone rejects every query.
 
 | Variable | Required | Purpose |
 |----------|----------|---------|
-| `VITE_API_URL` | no | API origin. Leave empty to use the `/api` proxy. |
+| `VITE_API_URL` | no | API origin for static hosting. Leave empty to use the local Vite/nginx `/api` proxy. |
+
+On a static host (Render Static Site, Netlify, Vercel), `/api` is **not** proxied.
+Set `VITE_API_URL` to the deployed API origin before building, e.g.
+`VITE_API_URL=https://your-api.onrender.com`.
 
 ## Testing
 

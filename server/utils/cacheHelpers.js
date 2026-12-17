@@ -1,4 +1,9 @@
 const { getRedisClient } = require('../config/redis');
+const { withTimeout } = require('./withTimeout');
+
+// Invalidation runs inline with writes, so it must finish quickly or be
+// abandoned. A stale cache entry is acceptable; a hung save is not.
+const CACHE_INVALIDATION_TIMEOUT_MS = 1000;
 
 /**
  * Clear every cache entry for a user that starts with the given prefix.
@@ -17,14 +22,25 @@ const clearUserCache = async (userId, prefix = '/api') => {
         if (!redis) return 0;
 
         const pattern = `cache:${userId}:${prefix}*`;
-        const keys = [];
 
-        for await (const key of redis.scanIterator({ MATCH: pattern, COUNT: 100 })) {
-            keys.push(key);
-        }
+        const keys = await withTimeout(
+            (async () => {
+                const found = [];
+                for await (const key of redis.scanIterator({ MATCH: pattern, COUNT: 100 })) {
+                    found.push(key);
+                }
+                return found;
+            })(),
+            CACHE_INVALIDATION_TIMEOUT_MS,
+            'Redis SCAN'
+        );
 
         if (keys.length > 0) {
-            await redis.del(keys);
+            await withTimeout(
+                redis.del(keys),
+                CACHE_INVALIDATION_TIMEOUT_MS,
+                'Redis DEL'
+            );
         }
 
         return keys.length;
