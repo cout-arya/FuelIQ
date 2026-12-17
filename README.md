@@ -138,8 +138,9 @@ otherwise Pinecone rejects every query.
 | `VITE_API_URL` | no | API origin for static hosting. Leave empty to use the local Vite/nginx `/api` proxy. |
 
 On a static host (Render Static Site, Netlify, Vercel), `/api` is **not** proxied.
-Set `VITE_API_URL` to the deployed API origin before building, e.g.
-`VITE_API_URL=https://your-api.onrender.com`.
+`client/.env.production` sets the Render API origin for production builds; override
+it with a `VITE_API_URL` environment variable if the API moves or uses a custom
+domain (e.g. `VITE_API_URL=https://your-api.onrender.com`).
 
 ## Testing
 
