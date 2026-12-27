@@ -66,7 +66,7 @@ Removed everything related to Spottr's gym-buddy matching features:
 **3. Server Rebuild**
 - Rewired `server/index.js` — removed Socket.io, updated route mounting for 4 new API domains
 - Updated environment variable naming for clarity
-- Stripped unused dependencies (socket.io, anthropic SDK, openai SDK, google-auth-library)
+- Stripped unused dependencies (socket.io, unused AI SDKs, google-auth-library)
 
 #### Technical Decisions
 
