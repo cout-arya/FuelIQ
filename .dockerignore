@@ -1,0 +1,13 @@
+# Secrets must never end up in an image layer
+**/.env
+**/.env.local
+.env.docker
+
+**/node_modules
+**/dist
+**/coverage
+.git
+server/data/vectors
+server/__tests__
+docs
+screenshot-bot
