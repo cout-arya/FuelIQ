@@ -17,7 +17,8 @@ four guesses.
 ## Features
 
 - 🗣️ **Hinglish food logging** — parse mixed Hindi/English input into food items
-- 🧠 **RAG nutrition engine** — Gemini embeddings + Pinecone retrieve verified Indian food context before macros are calculated
+- 🧠 **Hybrid retrieval** — exact lookup in the curated food files first, then Gemini embeddings + Pinecone; an item is only marked ✓ when the retrieved text actually names that food
+- 🛟 **Degrades honestly** — if every AI provider is down, known foods use the curated data and unknown ones return an error instead of a silent 0 kcal
 - 🍽️ **AI meal plans** — 4-meal plans based on goal, cuisine, diet, budget, and training day
 - 🔄 **Per-meal regeneration** — swap one meal within ±50 kcal / ±5g protein
 - 📊 **Progress tracking** — weekly macros, weight trend, streaks, 7-day chart
@@ -31,10 +32,11 @@ four guesses.
 | Frontend | React 19, Vite, Tailwind CSS v4, Framer Motion, React Router |
 | Backend | Node.js, Express, Mongoose |
 | Database | MongoDB |
-| AI | Gemini 2.5 Flash (parsing/plans), `gemini-embedding-001` (3072-dim) |
+| AI | Gemini 3.5 Flash-Lite with an OpenRouter fallback (parsing/plans), `gemini-embedding-001` (3072-dim) |
 | Retrieval | Pinecone vector index |
 | Cache | Redis (optional; disabled automatically when `REDIS_URI` is unset) |
 | Auth | JWT + bcryptjs |
+| Security | Helmet, CORS allowlist, per-user AI and per-account login rate limits |
 | Tests / CI | Jest + Supertest + mongodb-memory-server + nock, GitHub Actions |
 
 ## Architecture
@@ -48,9 +50,9 @@ client (React 19 + Vite + Tailwind v4)
 server (Express)
   /api/auth      JWT login + register
   /api/users     profile, onboarding, account deletion
-  /api/nutrition Hinglish parse → RAG → macros → MealLog
+  /api/nutrition Hinglish parse → retrieval → macros → MealLog
   /api/mealplan  generate, today, per-meal regenerate
-  /api/progress  weight, weekly adherence, streak, summary
+  /api/progress  weight, weekly macros + streak, summary
   /api/export    JSON / CSV
         │
         ├── MongoDB (User, MealLog, MealPlan, WeightLog)
@@ -58,16 +60,16 @@ server (Express)
         └── Pinecone + Gemini embeddings (knowledge retrieval)
 ```
 
-**Food logging flow:** parse Hinglish with Gemini → embed each item → search
-Pinecone for verified context → ask Gemini for macros constrained by that
-context → save the log with `ragSourceId` / confidence per item → update streak
-→ invalidate cached progress responses.
+**Food logging flow:** parse Hinglish with Gemini → find each item in the curated
+files, or embed it and search Pinecone → ask Gemini for macros constrained by
+that context → save the log with `ragSourceId` / confidence per item → update
+streak → invalidate the user's cached responses.
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 22+ (20.19 is the minimum Mongoose 9 supports)
 - MongoDB (local or Atlas)
 - A Gemini API key
 - A Pinecone API key + index (optional for UI-only development; RAG degrades gracefully)
@@ -123,7 +125,9 @@ otherwise Pinecone rejects every query.
 | `MONGO_URI` | yes | MongoDB connection string |
 | `JWT_SECRET` | yes | JWT signing secret |
 | `GEMINI_API_KEY` | yes | Gemini parsing/plans/embeddings (`gemini_key` is also accepted for backwards compatibility) |
+| `GEMINI_MODEL` | no | Gemini model (default `gemini-3.5-flash-lite`) |
 | `OPENROUTER_API_KEY` | no | Fallback LLM provider |
+| `OPENROUTER_MODEL` | no | Fallback model (default `meta-llama/llama-3.3-70b-instruct`) |
 | `PINECONE_API_KEY` | no | Enables RAG retrieval |
 | `PINECONE_INDEX_NAME` | no | Index name (default `fueliq-nutrition`) |
 | `REDIS_URI` | no | Optional response cache. If unreachable, requests fall back to MongoDB. |
@@ -146,18 +150,19 @@ domain (e.g. `VITE_API_URL=https://your-api.onrender.com`).
 
 ```bash
 cd server
-npm test              # Jest + Supertest (in-memory MongoDB, Gemini mocked)
+npm test              # Jest + Supertest (in-memory MongoDB, no network access)
 npm run test:coverage
 ```
 
-CI runs the same suite on Node 20 and 22 and builds both Docker images.
+CI runs the same suite on Node 22 and 24, lints and builds the client, and
+builds both Docker images.
 
 ## Project Structure
 
 ```
 ├── client/
 │   ├── src/
-│   │   ├── components/   BottomNav, FoodInput, FoodLogEntry, MacroRing, MealCard, ...
+│   │   ├── components/   BottomNav, FoodInput, FoodLogEntry, MacroRing, MealCard, AuthLayout, ...
 │   │   ├── context/      AuthContext
 │   │   ├── layouts/      MainLayout
 │   │   ├── pages/        Landing, Login, Register, Onboarding, Home, MealPlan, Progress, Settings
@@ -165,9 +170,10 @@ CI runs the same suite on Node 20 and 22 and builds both Docker images.
 │   └── vite.config.js
 ├── server/
 │   ├── config/           db, redis, embeddings
-│   ├── controllers/      auth, user, ai (nutrition + plans), progress, export
+│   ├── controllers/      auth, user, nutrition, mealPlan, progress, export
 │   ├── data/             Indian food knowledge base text files
-│   ├── middleware/       auth, cache, error handling
+│   ├── services/         llm (providers), foodAnalysis (parse → retrieve → macros), mealPlan
+│   ├── middleware/       auth, cache, rate limits, error handling
 │   ├── models/           User, MealLog, MealPlan, WeightLog
 │   ├── routes/           auth, users, nutrition, mealplan, progress, export
 │   ├── scripts/          embed_knowledge, migrateToPinecone, checkPinecone
@@ -184,9 +190,9 @@ CI runs the same suite on Node 20 and 22 and builds both Docker images.
 - The public `/api/nutrition/search` and `/api/nutrition/dish/:id` endpoints do
   keyword matching over the curated text knowledge base (no embeddings); fuzzy
   retrieval happens in the logging/meal-plan RAG flow instead.
-- Meal plans are cached per day with a 24-hour TTL.
-- AI calls fall back to OpenRouter, but an outage can still degrade macro
-  quality; the app is designed to keep working rather than block logging.
+- Plans are kept for 30 days (MongoDB TTL index) for anti-repetition and export.
+- A meal log takes roughly 2-6 seconds because it chains two model calls.
+- The rate limiter keeps its counters in memory, so limits are per server instance.
 
 ## Security
 
