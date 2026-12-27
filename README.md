@@ -173,6 +173,32 @@ The browser tests use your installed Chrome locally and Chromium in CI.
 CI runs the same suite on Node 22 and 24, lints and builds the client, runs
 the browser tests, and builds both Docker images.
 
+## Accuracy
+
+`npm run eval` (in `server/`) logs 50 Hinglish meals through the real pipeline and
+compares the calories with published values from the
+[Indian Nutrient Databank](https://doi.org/10.1016/j.cdnut.2024.103790), a source
+independent of both this project's food files and the model. Each meal is parsed
+once and then estimated with and without the retrieved data.
+
+| 50 meals, `gemini-3.5-flash-lite`, 27 Dec 2026 | With retrieval | Model alone |
+|---|---|---|
+| Median calorie error | **20.7%** | 23.8% |
+| Mean calorie error | **31.9%** | 38.0% |
+| Meals within 20% | **50%** | 40% |
+| Average bias (overestimate) | **+15.1%** | +27.5% |
+| Median protein error | 27.1% | 27.8% |
+
+Retrieval cut the mean calorie error by 6.1 points, but the 95% interval runs from
+15.1 better to 2.3 worse, so 50 meals are not enough to call that conclusive.
+82% of the foods had a matching source.
+
+What this does not measure: every meal states grams, so guessing portion sizes is
+not tested; deep-fried dishes are left out because the reference counts all of the
+frying oil; and each estimate was run once. Recipes also genuinely differ, so some
+of the error is disagreement between sources. Per-meal numbers are in
+[`server/eval/results.json`](server/eval/results.json).
+
 ## Project Structure
 
 ```

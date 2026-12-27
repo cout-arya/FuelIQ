@@ -1,0 +1,402 @@
+{
+  "source": "Reference values per 100 g: Vijayakumar et al., \"Development of an Indian Food Composition Database\", Current Developments in Nutrition 8(7), 2024. https://doi.org/10.1016/j.cdnut.2024.103790",
+  "rules": [
+    "No deep-fried dishes: the reference counts all of the frying oil, not just what is absorbed.",
+    "Every meal states grams, so this measures nutrition accuracy, not portion guessing."
+  ],
+  "per100g": {
+    "ASC096": { "name": "Chapati/Roti", "calories": 202.3, "protein": 5.9 },
+    "ASC165": { "name": "Kidney bean curry (Rajmah curry)", "calories": 143.7, "protein": 6 },
+    "ASC113": { "name": "Boiled rice (Uble chawal)", "calories": 117.2, "protein": 2.6 },
+    "ASC157": { "name": "Whole masoor (Masoor ki dal)", "calories": 54.1, "protein": 2.3 },
+    "ASC098": { "name": "Potato parantha/paratha (Aloo ka parantha/paratha)", "calories": 205, "protein": 3.7 },
+    "ASC162": { "name": "Chickpeas curry (Safed channa curry)", "calories": 163.4, "protein": 6.1 },
+    "ASC144": { "name": "Idli", "calories": 137.5, "protein": 4.6 },
+    "ASC167": { "name": "Sambar", "calories": 96.9, "protein": 3.4 },
+    "ASC146": { "name": "Masala dosa", "calories": 164.6, "protein": 3.3 },
+    "ASC123": { "name": "Vegetable biryani/biriyani", "calories": 174.6, "protein": 3.2 },
+    "ASC273": { "name": "Cucumber raita (Kheere ka raita)", "calories": 59.1, "protein": 4 },
+    "ASC122": { "name": "Mutton biryani/biriyani", "calories": 190.8, "protein": 7.4 },
+    "ASC215": { "name": "Spinach paneer (Palak paneer)", "calories": 77.7, "protein": 4 },
+    "ASC191": { "name": "Pea paneer curry (Matar paneer)", "calories": 134.8, "protein": 6.6 },
+    "ASC221": { "name": "Shahi paneer", "calories": 156.5, "protein": 5.1 },
+    "BFP134": { "name": "Cumin pulao (Jeera/Zeera pulao)", "calories": 135.2, "protein": 2.5 },
+    "ASC240": { "name": "Chicken curry", "calories": 129.2, "protein": 11.8 },
+    "ASC242": { "name": "Butter chicken", "calories": 137, "protein": 10.9 },
+    "ASC241": { "name": "Tandoori chicken", "calories": 145.2, "protein": 16.3 },
+    "ASC246": { "name": "Fish curry (Machli curry)", "calories": 111.1, "protein": 8.8 },
+    "BFP240": { "name": "Egg curry (Anda curry)", "calories": 117.5, "protein": 5.4 },
+    "ASC229": { "name": "Pea keema curry (Matar keema ki sabzi)", "calories": 133, "protein": 8.4 },
+    "OSR139": { "name": "Dal makhani", "calories": 74, "protein": 3.3 },
+    "BFP144": { "name": "Plain khitchdi (Plain khichri/khichdi)", "calories": 57, "protein": 1.7 },
+    "OSR099": { "name": "Sago khitchdi/khichri (Sabudana khitchdi/khichri)", "calories": 187.2, "protein": 2.7 },
+    "BFP044": { "name": "Poha", "calories": 294.5, "protein": 6.1 },
+    "BFP039": { "name": "Semolina upma (Suji/Rava upma)", "calories": 147.9, "protein": 3.3 },
+    "OSR100": { "name": "Gram flour chilla/cheela (Besan chilla/cheela)", "calories": 135.9, "protein": 7.8 },
+    "OSR104": { "name": "Methi thepla", "calories": 346.2, "protein": 9 },
+    "OSR090": { "name": "Onion raita (Pyaaz ka raita)", "calories": 71.6, "protein": 4.9 },
+    "ASC217": { "name": "Sarson ka saag", "calories": 87.8, "protein": 3 },
+    "ASC150": { "name": "Makki ki roti", "calories": 264, "protein": 3.5 },
+    "ASC126": { "name": "Curd rice (Dahi bhaat/Dahi chawal/ Perugu annam/Daddojanam/Thayir saadam)", "calories": 195.7, "protein": 5.8 },
+    "ASC171": { "name": "Potato cauliflower (Aloo gobhi)", "calories": 106.2, "protein": 1.9 },
+    "ASC190": { "name": "Pea potato curry (Aloo matar)", "calories": 100.9, "protein": 3.5 },
+    "BFP269": { "name": "Okra/Lady's fingers fry (Bhindi sabzi/sabji/subji)", "calories": 110.8, "protein": 1.8 },
+    "ASC151": { "name": "Washed moong dal (Dhuli moong ki dal)", "calories": 50, "protein": 2.7 },
+    "ASC282": { "name": "Rice kheer (Chawal ki kheer)", "calories": 75, "protein": 2.3 },
+    "ASC293": { "name": "Semolina halwa (Suji ka halwa)", "calories": 225.7, "protein": 2.2 },
+    "ASC295": { "name": "Carrot halwa (Gajar ka halwa)", "calories": 172.6, "protein": 3.1 },
+    "ASC299": { "name": "Moong dal halwa", "calories": 349.8, "protein": 8.4 },
+    "ASC105": { "name": "Paneer parantha/paratha", "calories": 263, "protein": 8 },
+    "ASC100": { "name": "Cauliflower parantha/paratha (Phoolgobhi ka parantha/paratha)", "calories": 178.1, "protein": 3.7 },
+    "ASC097": { "name": "Plain parantha/paratha", "calories": 298.3, "protein": 5.1 },
+    "BFP136": { "name": "Peas pulao (Matar pulao)", "calories": 108.9, "protein": 3.9 },
+    "BFP142": { "name": "Chicken pulao", "calories": 108.2, "protein": 6.1 },
+    "BFP222": { "name": "Chicken korma", "calories": 148, "protein": 9.8 },
+    "BFP194": { "name": "Mutton korma", "calories": 115.6, "protein": 7.1 },
+    "ASC226": { "name": "Kadhai Paneer", "calories": 108, "protein": 4.3 },
+    "OSR142": { "name": "Split bengal gram dal (Channa dal)", "calories": 99.7, "protein": 4.2 },
+    "ASC161": { "name": "Black channa curry/Bengal gram curry (Kale chane ki curry)", "calories": 140.7, "protein": 5.7 },
+    "BFP152": { "name": "Uttapam", "calories": 256, "protein": 6.2 },
+    "ASC021": { "name": "Sweet Lassi (Meethi lassi)", "calories": 35.7, "protein": 1.3 },
+    "OSR115": { "name": "Semolina dhokla (Suji/Rava dhokla)", "calories": 194.9, "protein": 5.4 },
+    "OSR103": { "name": "Moong bean dosa (Pesarattu)", "calories": 286, "protein": 12.3 },
+    "OSR145": { "name": "Dal dhokli", "calories": 68.7, "protein": 3 },
+    "ASC099": { "name": "Radish parantha/paratha (Mooli ka parantha/paratha)", "calories": 183.5, "protein": 3.3 },
+    "ASC159": { "name": "Whole urad (Urad ki dal)", "calories": 53.8, "protein": 2.2 }
+  },
+  "meals": [
+    {
+      "text": "100g roti aur 200g rajma",
+      "grams": {
+        "ASC096": 100,
+        "ASC165": 200
+      }
+    },
+    {
+      "text": "150g chawal with 200g masoor dal",
+      "grams": {
+        "ASC113": 150,
+        "ASC157": 200
+      }
+    },
+    {
+      "text": "120g aloo ka paratha",
+      "grams": {
+        "ASC098": 120
+      }
+    },
+    {
+      "text": "200g chole aur 150g chawal",
+      "grams": {
+        "ASC162": 200,
+        "ASC113": 150
+      }
+    },
+    {
+      "text": "3 idli (120g) aur 200g sambar",
+      "grams": {
+        "ASC144": 120,
+        "ASC167": 200
+      }
+    },
+    {
+      "text": "180g masala dosa with 150g sambar",
+      "grams": {
+        "ASC146": 180,
+        "ASC167": 150
+      }
+    },
+    {
+      "text": "250g vegetable biryani aur 100g kheere ka raita",
+      "grams": {
+        "ASC123": 250,
+        "ASC273": 100
+      }
+    },
+    {
+      "text": "300g mutton biryani",
+      "grams": {
+        "ASC122": 300
+      }
+    },
+    {
+      "text": "200g palak paneer with 80g chapati",
+      "grams": {
+        "ASC215": 200,
+        "ASC096": 80
+      }
+    },
+    {
+      "text": "150g matar paneer aur 100g roti",
+      "grams": {
+        "ASC191": 150,
+        "ASC096": 100
+      }
+    },
+    {
+      "text": "200g shahi paneer with 150g jeera pulao",
+      "grams": {
+        "ASC221": 200,
+        "BFP134": 150
+      }
+    },
+    {
+      "text": "250g chicken curry aur 200g chawal",
+      "grams": {
+        "ASC240": 250,
+        "ASC113": 200
+      }
+    },
+    {
+      "text": "200g butter chicken with 100g roti",
+      "grams": {
+        "ASC242": 200,
+        "ASC096": 100
+      }
+    },
+    {
+      "text": "200g tandoori chicken",
+      "grams": {
+        "ASC241": 200
+      }
+    },
+    {
+      "text": "200g machli curry with 150g rice",
+      "grams": {
+        "ASC246": 200,
+        "ASC113": 150
+      }
+    },
+    {
+      "text": "200g anda curry aur 80g roti",
+      "grams": {
+        "BFP240": 200,
+        "ASC096": 80
+      }
+    },
+    {
+      "text": "150g keema matar with 100g chapati",
+      "grams": {
+        "ASC229": 150,
+        "ASC096": 100
+      }
+    },
+    {
+      "text": "200g dal makhani aur 150g chawal",
+      "grams": {
+        "OSR139": 200,
+        "ASC113": 150
+      }
+    },
+    {
+      "text": "250g moong dal ki khichdi",
+      "grams": {
+        "BFP144": 250
+      }
+    },
+    {
+      "text": "200g sabudana khichdi",
+      "grams": {
+        "OSR099": 200
+      }
+    },
+    {
+      "text": "150g poha",
+      "grams": {
+        "BFP044": 150
+      }
+    },
+    {
+      "text": "200g suji ka upma",
+      "grams": {
+        "BFP039": 200
+      }
+    },
+    {
+      "text": "150g besan ka chilla",
+      "grams": {
+        "OSR100": 150
+      }
+    },
+    {
+      "text": "100g methi thepla aur 100g pyaaz ka raita",
+      "grams": {
+        "OSR104": 100,
+        "OSR090": 100
+      }
+    },
+    {
+      "text": "200g sarson ka saag with 120g makki ki roti",
+      "grams": {
+        "ASC217": 200,
+        "ASC150": 120
+      }
+    },
+    {
+      "text": "200g dahi chawal",
+      "grams": {
+        "ASC126": 200
+      }
+    },
+    {
+      "text": "150g aloo gobhi aur 100g roti",
+      "grams": {
+        "ASC171": 150,
+        "ASC096": 100
+      }
+    },
+    {
+      "text": "200g aloo matar ki sabzi with 100g chapati",
+      "grams": {
+        "ASC190": 200,
+        "ASC096": 100
+      }
+    },
+    {
+      "text": "150g bhindi ki sabzi, 100g roti aur 200g moong dal",
+      "grams": {
+        "BFP269": 150,
+        "ASC096": 100,
+        "ASC151": 200
+      }
+    },
+    {
+      "text": "200g kheer",
+      "grams": {
+        "ASC282": 200
+      }
+    },
+    {
+      "text": "100g suji ka halwa",
+      "grams": {
+        "ASC293": 100
+      }
+    },
+    {
+      "text": "100g gajar ka halwa",
+      "grams": {
+        "ASC295": 100
+      }
+    },
+    {
+      "text": "80g moong dal halwa",
+      "grams": {
+        "ASC299": 80
+      }
+    },
+    {
+      "text": "120g paneer paratha aur 100g dahi raita kheera",
+      "grams": {
+        "ASC105": 120,
+        "ASC273": 100
+      }
+    },
+    {
+      "text": "120g gobhi ka paratha",
+      "grams": {
+        "ASC100": 120
+      }
+    },
+    {
+      "text": "100g plain paratha with 150g aloo matar",
+      "grams": {
+        "ASC097": 100,
+        "ASC190": 150
+      }
+    },
+    {
+      "text": "200g matar pulao aur 100g pyaaz raita",
+      "grams": {
+        "BFP136": 200,
+        "OSR090": 100
+      }
+    },
+    {
+      "text": "300g chicken pulao",
+      "grams": {
+        "BFP142": 300
+      }
+    },
+    {
+      "text": "200g chicken korma with 100g roti",
+      "grams": {
+        "BFP222": 200,
+        "ASC096": 100
+      }
+    },
+    {
+      "text": "200g mutton korma aur 150g chawal",
+      "grams": {
+        "BFP194": 200,
+        "ASC113": 150
+      }
+    },
+    {
+      "text": "200g kadhai paneer with 100g chapati",
+      "grams": {
+        "ASC226": 200,
+        "ASC096": 100
+      }
+    },
+    {
+      "text": "200g chana dal, 150g chawal aur 100g aloo gobhi",
+      "grams": {
+        "OSR142": 200,
+        "ASC113": 150,
+        "ASC171": 100
+      }
+    },
+    {
+      "text": "200g kale chane ki curry with 80g roti",
+      "grams": {
+        "ASC161": 200,
+        "ASC096": 80
+      }
+    },
+    {
+      "text": "150g uttapam aur 150g sambar",
+      "grams": {
+        "BFP152": 150,
+        "ASC167": 150
+      }
+    },
+    {
+      "text": "300g meethi lassi",
+      "grams": {
+        "ASC021": 300
+      }
+    },
+    {
+      "text": "150g rava dhokla",
+      "grams": {
+        "OSR115": 150
+      }
+    },
+    {
+      "text": "150g moong dal dosa pesarattu",
+      "grams": {
+        "OSR103": 150
+      }
+    },
+    {
+      "text": "300g dal dhokli",
+      "grams": {
+        "OSR145": 300
+      }
+    },
+    {
+      "text": "100g mooli ka paratha with 100g kheera raita",
+      "grams": {
+        "ASC099": 100,
+        "ASC273": 100
+      }
+    },
+    {
+      "text": "200g sabut urad dal with 120g roti",
+      "grams": {
+        "ASC159": 200,
+        "ASC096": 120
+      }
+    }
+  ]
+}
