@@ -2,6 +2,16 @@
 
 **India's culturally-aware AI nutrition coach.**
 
+**[Live demo](https://fueliq-1.onrender.com)** — press **Try the Demo**, no sign-up
+needed. The API runs on a free host that sleeps when idle, so the first visit can
+take about 30 seconds.
+
+![Landing page](.github/screenshots/landing.png)
+
+| Log food in Hinglish | Track the week |
+|---|---|
+| ![Home](.github/screenshots/home.png) | ![Progress](.github/screenshots/progress.png) |
+
 FuelIQ turns natural Hinglish food descriptions ("2 roti with dal and dahi") into
 tracked macros, generates Indian meal plans, and shows progress without social
 noise or paywalls.
@@ -19,6 +29,7 @@ four guesses.
 - 🗣️ **Hinglish food logging** — parse mixed Hindi/English input into food items
 - 🧠 **Hybrid retrieval** — exact lookup in the curated food files first, then Gemini embeddings + Pinecone; an item is only marked ✓ when the retrieved text actually names that food
 - 🛟 **Degrades honestly** — if every AI provider is down, known foods use the curated data and unknown ones return an error instead of a silent 0 kcal
+- ⏱️ **Live progress** — logging streams each stage (reading, looking up, calculating) as it happens
 - 🍽️ **AI meal plans** — 4-meal plans based on goal, cuisine, diet, budget, and training day
 - 🔄 **Per-meal regeneration** — swap one meal within ±50 kcal / ±5g protein
 - 📊 **Progress tracking** — weekly macros, weight trend, streaks, 7-day chart
@@ -48,7 +59,7 @@ client (React 19 + Vite + Tailwind v4)
         │  axios /api (Vite proxy in dev, nginx proxy in Docker)
         ▼
 server (Express)
-  /api/auth      JWT login + register
+  /api/auth      JWT login + register, throwaway demo accounts
   /api/users     profile, onboarding, account deletion
   /api/nutrition Hinglish parse → retrieval → macros → MealLog
   /api/mealplan  generate, today, per-meal regenerate
@@ -152,10 +163,15 @@ domain (e.g. `VITE_API_URL=https://your-api.onrender.com`).
 cd server
 npm test              # Jest + Supertest (in-memory MongoDB, no network access)
 npm run test:coverage
+
+cd ../client
+npm run test:e2e      # Playwright: real UI + API, in-memory MongoDB, no AI keys
 ```
 
-CI runs the same suite on Node 22 and 24, lints and builds the client, and
-builds both Docker images.
+The browser tests use your installed Chrome locally and Chromium in CI.
+
+CI runs the same suite on Node 22 and 24, lints and builds the client, runs
+the browser tests, and builds both Docker images.
 
 ## Project Structure
 
@@ -172,6 +188,7 @@ builds both Docker images.
 │   ├── config/           db, redis, embeddings
 │   ├── controllers/      auth, user, nutrition, mealPlan, progress, export
 │   ├── data/             Indian food knowledge base text files
+│   ├── eval/             accuracy benchmark: labelled meals, runner, latest results
 │   ├── services/         llm (providers), foodAnalysis (parse → retrieve → macros), mealPlan
 │   ├── middleware/       auth, cache, rate limits, error handling
 │   ├── models/           User, MealLog, MealPlan, WeightLog
@@ -192,6 +209,8 @@ builds both Docker images.
   retrieval happens in the logging/meal-plan RAG flow instead.
 - Plans are kept for 30 days (MongoDB TTL index) for anti-repetition and export.
 - A meal log takes roughly 2-6 seconds because it chains two model calls.
+- Gemini's free tier allows 15 requests a minute across all users (about 7 meal
+  logs). Beyond that, requests go to OpenRouter, then to the curated data.
 - The rate limiter keeps its counters in memory, so limits are per server instance.
 
 ## Security
