@@ -22,6 +22,7 @@ The dev server proxies `/api` to the backend at `http://127.0.0.1:5001`
 | `npm run build` | Production build to `dist/` |
 | `npm run preview` | Preview the production build |
 | `npm run lint` | Run ESLint |
+| `npm run test:e2e` | Browser tests (needs `npm install` in `server/` too) |
 
 ## Routes
 
