@@ -11,7 +11,7 @@
 const fs = require('fs').promises;
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
-const { GoogleGenerativeAI } = require('@google/generative-ai');
+const { generateEmbedding } = require('../utils/vectorStore');
 const {
     EMBEDDING_MODEL,
     EMBEDDING_DIMENSIONS,
@@ -24,20 +24,6 @@ const OUTPUT_DIR = path.join(__dirname, '../data/vectors');
 const OUTPUT_FILE = path.join(OUTPUT_DIR, 'nutrition_embeddings.json');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-async function generateEmbedding(text) {
-    const apiKey = process.env.GEMINI_API_KEY || process.env.gemini_key;
-    if (!apiKey) throw new Error('GEMINI_API_KEY or gemini_key not set in .env');
-
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: EMBEDDING_MODEL });
-    const result = await model.embedContent({
-        content: { role: 'user', parts: [{ text }] },
-        taskType: EMBEDDING_TASK_TYPES.document,
-    });
-
-    return result.embedding.values;
-}
 
 function chunkText(text, source, maxChunkSize = 1500) {
     // Split by section headers (═══ lines) or double newlines
@@ -117,7 +103,7 @@ async function main() {
 
         try {
             process.stdout.write(`  Embedding ${i + 1}/${allChunks.length}: ${id}...`);
-            const embedding = await generateEmbedding(chunk.text);
+            const embedding = await generateEmbedding(chunk.text, EMBEDDING_TASK_TYPES.document);
 
             if (embedding.length !== EMBEDDING_DIMENSIONS) {
                 throw new Error(

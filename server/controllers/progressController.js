@@ -1,8 +1,9 @@
 const asyncHandler = require('express-async-handler');
 const WeightLog = require('../models/WeightLog');
 const MealLog = require('../models/MealLog');
-const User = require('../models/User');
 const { clearUserCache } = require('../utils/cacheHelpers');
+const { sumLogTotals } = require('../utils/macros');
+const httpError = require('../utils/httpError');
 const {
     startOfDay,
     startOfDayOffset,
@@ -11,104 +12,77 @@ const {
     formatDateKey,
 } = require('../utils/dateHelpers');
 
-// @desc    Log weight
+const MAX_HISTORY_DAYS = 365;
+
+/** Meal logs from the inclusive 7-day window ending today (IST), grouped by day. */
+const getWeekByDay = async (userId) => {
+    const windowStart = lastNDaysStart(7);
+    const logs = await MealLog.find({
+        userId,
+        date: { $gte: windowStart, $lt: addDays(windowStart, 7) },
+    });
+
+    return Array.from({ length: 7 }, (_, i) => {
+        const day = addDays(windowStart, i);
+        const date = formatDateKey(day);
+        return { day, date, logs: logs.filter((log) => formatDateKey(log.date) === date) };
+    });
+};
+
+// @desc    Log weight (one entry per day)
 // @route   POST /api/progress/weight
 // @access  Private
 const logWeight = asyncHandler(async (req, res) => {
-    const { weight } = req.body;
-
-    if (!weight || weight < 20 || weight > 300) {
-        res.status(400);
-        throw new Error('Please provide a valid weight (20-300 kg)');
+    const { user } = req;
+    const weight = Number(req.body.weight);
+    if (!(weight >= 20 && weight <= 300)) {
+        throw httpError(400, 'Please provide a valid weight (20-300 kg)');
     }
 
-    const today = startOfDay();
-
-    // Upsert — one entry per day
     const log = await WeightLog.findOneAndUpdate(
-        { userId: req.user._id, date: today },
-        { userId: req.user._id, date: today, weight },
-        { upsert: true, new: true }
+        { userId: user._id, date: startOfDay() },
+        { weight },
+        { upsert: true, returnDocument: 'after' }
     );
 
-    // Update the profile through the document so the TDEE pre-save hook runs
-    // (findByIdAndUpdate would leave the cached tdee stale).
-    const user = await User.findById(req.user._id);
-    if (user) {
-        user.profile.weight = weight;
-        user.markModified('profile');
-        await user.save();
-    }
+    // Save through the document so the TDEE pre-save hook runs.
+    user.profile.weight = weight;
+    await user.save();
 
-    await clearUserCache(req.user._id, '/api/progress');
-    await clearUserCache(req.user._id, '/api/users/profile');
-
+    await clearUserCache(user._id);
     res.json(log);
 });
 
-// @desc    Get weight history (last 30 days)
-// @route   GET /api/progress/weight
+// @desc    Get weight history (last 30 days by default)
+// @route   GET /api/progress/weight?days=30
 // @access  Private
 const getWeightHistory = asyncHandler(async (req, res) => {
-    const days = Math.max(1, parseInt(req.query.days, 10) || 30);
-    const startDate = startOfDayOffset(-days);
+    const requested = parseInt(req.query.days, 10) || 30;
+    const days = Math.min(Math.max(requested, 1), MAX_HISTORY_DAYS);
 
     const logs = await WeightLog.find({
         userId: req.user._id,
-        date: { $gte: startDate }
+        date: { $gte: startOfDayOffset(-days) },
     }).sort({ date: 1 });
 
     res.json(logs);
 });
 
-// @desc    Get weekly macro adherence
+// @desc    Get per-day macros for the last 7 days
 // @route   GET /api/progress/weekly
 // @access  Private
 const getWeeklyProgress = asyncHandler(async (req, res) => {
-    // Inclusive 7-day window ending today (IST)
-    const windowStart = lastNDaysStart(7);
-    const windowEnd = addDays(windowStart, 7);
+    const week = await getWeekByDay(req.user._id);
 
-    const mealLogs = await MealLog.find({
-        userId: req.user._id,
-        date: { $gte: windowStart, $lt: windowEnd }
-    });
-
-    // Group by day
-    const dailyData = [];
-    for (let i = 0; i < 7; i++) {
-        const d = addDays(windowStart, i);
-        const dateKey = formatDateKey(d);
-
-        const dayLogs = mealLogs.filter(
-            (log) => formatDateKey(log.date) === dateKey
-        );
-
-        dailyData.push({
-            date: dateKey,
-            dayName: d.toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'Asia/Kolkata' }),
-            calories: dayLogs.reduce((s, l) => s + l.totalCalories, 0),
-            protein: dayLogs.reduce((s, l) => s + l.totalProtein, 0),
-            carbs: dayLogs.reduce((s, l) => s + l.totalCarbs, 0),
-            fats: dayLogs.reduce((s, l) => s + l.totalFats, 0),
-            mealCount: dayLogs.length
-        });
-    }
-
-    const user = await User.findById(req.user._id);
-    const targets = user?.getMacroTargets(true) || null;
-
-    res.json({ dailyData, targets, streak: user?.streak });
-});
-
-// @desc    Get streak data
-// @route   GET /api/progress/streak
-// @access  Private
-const getStreak = asyncHandler(async (req, res) => {
-    const user = await User.findById(req.user._id);
     res.json({
-        count: user?.streak?.count || 0,
-        lastLogDate: user?.streak?.lastLogDate || null
+        dailyData: week.map(({ day, date, logs }) => ({
+            date,
+            dayName: day.toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'Asia/Kolkata' }),
+            ...sumLogTotals(logs),
+            mealCount: logs.length,
+        })),
+        targets: req.user.getMacroTargets(),
+        streak: req.user.getCurrentStreak(),
     });
 });
 
@@ -116,55 +90,29 @@ const getStreak = asyncHandler(async (req, res) => {
 // @route   GET /api/progress/summary
 // @access  Private
 const getSummary = asyncHandler(async (req, res) => {
-    const userId = req.user._id;
-    const user = await User.findById(userId);
-
-    const windowStart = lastNDaysStart(7);
-    const windowEnd = addDays(windowStart, 7);
-
-    const [weekLogs, weightLogs] = await Promise.all([
-        MealLog.find({
-            userId,
-            date: { $gte: windowStart, $lt: windowEnd }
-        }),
-        WeightLog.find({ userId }).sort({ date: 1 })
+    const { user } = req;
+    const [week, weightLogs] = await Promise.all([
+        getWeekByDay(user._id),
+        WeightLog.find({ userId: user._id }).sort({ date: 1 }),
     ]);
 
-    // Weekly adherence: average of each logged day's closeness to the calorie
-    // target (100% = exactly on target). Days with no logs are ignored so a
-    // single logged day does not report a misleading 14% adherence.
-    const targets = user?.getMacroTargets(true);
-    const daysWithLogs = new Map();
-    weekLogs.forEach((log) => {
-        const key = formatDateKey(log.date);
-        daysWithLogs.set(key, (daysWithLogs.get(key) || 0) + log.totalCalories);
-    });
-
+    // Average closeness to the calorie target (100% = exactly on target).
+    // Days without logs are ignored so one logged day does not read as 14%.
+    const target = user.getMacroTargets()?.calories;
+    const loggedDays = week.filter(({ logs }) => logs.length > 0);
     let weeklyAdherence = 0;
-    if (targets?.calories && daysWithLogs.size > 0) {
-        const scores = [...daysWithLogs.values()].map((actual) => {
-            const deviation = Math.abs(actual - targets.calories) / targets.calories;
-            return Math.max(0, 1 - deviation);
-        });
-        weeklyAdherence = Math.round(
-            (scores.reduce((sum, score) => sum + score, 0) / scores.length) * 100
-        );
+    if (target && loggedDays.length > 0) {
+        const scores = loggedDays.map(({ logs }) =>
+            Math.max(0, 1 - Math.abs(sumLogTotals(logs).calories - target) / target));
+        weeklyAdherence = Math.round((scores.reduce((sum, score) => sum + score, 0) / scores.length) * 100);
     }
 
     // Weight trend across the available history (kg, latest - earliest).
     const weightTrend = weightLogs.length > 1
-        ? Number((weightLogs[weightLogs.length - 1].weight - weightLogs[0].weight).toFixed(1))
+        ? Number((weightLogs.at(-1).weight - weightLogs[0].weight).toFixed(1))
         : 0;
 
-    // The persisted streak is authoritative, but a fresh account with logs and
-    // no streak update yet should still report a streak of 1.
-    const currentStreak = user?.streak?.count || (weekLogs.length > 0 ? 1 : 0);
-
-    res.json({
-        weeklyAdherence,
-        weightTrend,
-        currentStreak
-    });
+    res.json({ weeklyAdherence, weightTrend, currentStreak: user.getCurrentStreak().count });
 });
 
-module.exports = { logWeight, getWeightHistory, getWeeklyProgress, getStreak, getSummary };
+module.exports = { logWeight, getWeightHistory, getWeeklyProgress, getSummary };

@@ -10,7 +10,6 @@ describe('Progress and Export Endpoints', () => {
   let userToken, userId;
 
   beforeEach(async () => {
-    process.env.JWT_SECRET = 'test_secret';
     const user = await User.create({ name: 'User 1', email: 'u1@test.com', password: 'password123' });
     userId = user._id;
     userToken = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '30d' });
@@ -31,8 +30,9 @@ describe('Progress and Export Endpoints', () => {
   });
 
   it('GET /api/progress/summary → returns object with weeklyAdherence, weightTrend, currentStreak fields', async () => {
-    await MealLog.create({ userId, date: new Date(), rawInput: 'test', mealType: 'lunch' });
-    
+    const user = await User.findById(userId);
+    await user.extendStreak();
+
     const res = await request(app)
       .get('/api/progress/summary')
       .set('Authorization', `Bearer ${userToken}`);
@@ -95,11 +95,11 @@ describe('Progress and Export Endpoints', () => {
     expect(res.body.weightTrend).toBe(-2.5);
   });
 
-  it('POST /api/export → returns Content-Type: application/json with all MealLogs for the authenticated user', async () => {
+  it('GET /api/export/json → returns all MealLogs for the authenticated user', async () => {
     await MealLog.create({ userId, date: new Date(), rawInput: 'test meal', mealType: 'lunch' });
     
     const res = await request(app)
-      .post('/api/export')
+      .get('/api/export/json')
       .set('Authorization', `Bearer ${userToken}`);
       
     expect(res.statusCode).toBe(200);

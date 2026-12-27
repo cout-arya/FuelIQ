@@ -62,28 +62,42 @@ describe('Redis cache degrades gracefully', () => {
     });
 
     const startedAt = Date.now();
-    const deleted = await clearUserCache('user-1', '/api/users/profile');
+    const deleted = await clearUserCache('user-1');
 
     expect(deleted).toBe(0);
     expect(Date.now() - startedAt).toBeLessThan(3000);
   });
 
-  it('clears the user prefix when Redis responds normally', async () => {
+  it('deletes every key across scan pages (node-redis v5 yields arrays)', async () => {
     const del = jest.fn().mockResolvedValue(2);
     getRedisClient.mockReturnValue({
       scanIterator: async function* () {
-        yield 'cache:user-1:/api/users/profile';
-        yield 'cache:user-1:/api/users/profile/extra';
+        yield ['cache:user-1:a', 'cache:user-1:b'];
+        yield [];
+        yield ['cache:user-1:c'];
       },
       del,
     });
 
-    const deleted = await clearUserCache('user-1', '/api/users/profile');
+    const deleted = await clearUserCache('user-1');
 
-    expect(deleted).toBe(2);
-    expect(del).toHaveBeenCalledWith([
-      'cache:user-1:/api/users/profile',
-      'cache:user-1:/api/users/profile/extra',
-    ]);
+    expect(deleted).toBe(3);
+    expect(del).toHaveBeenCalledWith(['cache:user-1:a', 'cache:user-1:b', 'cache:user-1:c']);
+  });
+
+  it('does not replay yesterday\'s response after IST midnight', async () => {
+    const get = jest.fn().mockResolvedValue(null);
+    getRedisClient.mockReturnValue({ get, setEx: jest.fn().mockResolvedValue('OK') });
+    const app = buildApp();
+
+    // 23:55 and 00:05 IST.
+    for (const instant of ['2026-12-09T18:25:00Z', '2026-12-09T18:35:00Z']) {
+      jest.useFakeTimers({ now: new Date(instant), doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'clearTimeout'] });
+      await request(app).get('/cached');
+      jest.useRealTimers();
+    }
+
+    const [[before], [after]] = get.mock.calls;
+    expect(before).not.toBe(after);
   });
 });

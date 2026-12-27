@@ -6,28 +6,31 @@ const { withTimeout } = require('./withTimeout');
 const CACHE_INVALIDATION_TIMEOUT_MS = 1000;
 
 /**
- * Clear every cache entry for a user that starts with the given prefix.
+ * Clear every cached response for a user.
+ *
+ * Responses overlap (targets, totals and streaks appear in several), so any
+ * write drops them all rather than guessing which ones it affected.
  *
  * Uses SCAN instead of KEYS so it stays non-blocking on large Redis instances.
  * Cache invalidation is best-effort: a Redis hiccup must never turn a
  * successful write (e.g. a logged meal) into an error response.
  *
  * @param {string} userId
- * @param {string} prefix - route prefix, e.g. '/api/progress'
  * @returns {Promise<number>} number of deleted keys
  */
-const clearUserCache = async (userId, prefix = '/api') => {
+const clearUserCache = async (userId) => {
     try {
         const redis = getRedisClient();
         if (!redis) return 0;
 
-        const pattern = `cache:${userId}:${prefix}*`;
+        const pattern = `cache:${userId}:*`;
 
         const keys = await withTimeout(
             (async () => {
                 const found = [];
-                for await (const key of redis.scanIterator({ MATCH: pattern, COUNT: 100 })) {
-                    found.push(key);
+                // node-redis v5 yields a page (array) of keys per iteration.
+                for await (const page of redis.scanIterator({ MATCH: pattern, COUNT: 100 })) {
+                    found.push(...page);
                 }
                 return found;
             })(),
@@ -45,7 +48,7 @@ const clearUserCache = async (userId, prefix = '/api') => {
 
         return keys.length;
     } catch (error) {
-        console.warn(`Cache invalidation failed for user ${userId} (${prefix}):`, error.message);
+        console.warn(`Cache invalidation failed for user ${userId}:`, error.message);
         return 0;
     }
 };

@@ -15,22 +15,20 @@ describe('Auth Middleware', () => {
       password: 'password123',
       onboardingComplete: false
     });
-
-    process.env.JWT_SECRET = 'test_secret';
     token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '30d' });
     expiredToken = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '-1h' });
   });
 
   it('Valid JWT in Authorization header → req.user populated, next() called', async () => {
     const res = await request(app)
-      .get('/api/nutrition/log/today')
+      .get('/api/nutrition/logs')
       .set('Authorization', `Bearer ${token}`);
     expect(res.statusCode).not.toBe(401);
   });
 
   it('Expired JWT → 401 with message "Token expired"', async () => {
     const res = await request(app)
-      .get('/api/nutrition/log/today')
+      .get('/api/nutrition/logs')
       .set('Authorization', `Bearer ${expiredToken}`);
     expect(res.statusCode).toBe(401);
     expect(res.body.message).toBe('Token expired');
@@ -38,7 +36,7 @@ describe('Auth Middleware', () => {
 
   it('Missing Authorization header → 401 with message "No token provided"', async () => {
     const res = await request(app)
-      .get('/api/nutrition/log/today');
+      .get('/api/nutrition/logs');
     expect(res.statusCode).toBe(401);
     expect(res.body.message).toBe('No token provided');
   });

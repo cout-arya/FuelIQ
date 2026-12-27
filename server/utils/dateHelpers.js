@@ -56,10 +56,6 @@ function differenceInDays(a, b) {
 }
 
 module.exports = {
-    IST_OFFSET_MINUTES,
-    DAY_MS,
-    toIST,
-    fromIST,
     startOfDay,
     addDays,
     startOfDayOffset,

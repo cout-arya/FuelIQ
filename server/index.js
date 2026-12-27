@@ -3,6 +3,10 @@ const connectDB = require('./config/db');
 const { connectRedis } = require('./config/redis');
 
 async function start() {
+    // Fail at boot, not on the first login.
+    const missing = ['MONGO_URI', 'JWT_SECRET'].filter((name) => !process.env[name]);
+    if (missing.length > 0) throw new Error(`Missing environment variables: ${missing.join(', ')}`);
+
     // Connect before accepting traffic so the first requests see a ready DB
     // and cache instead of racing the connection.
     await connectDB();
@@ -13,7 +17,6 @@ async function start() {
     console.log('═══════════════════════════════════════');
     console.log('NODE_ENV:', process.env.NODE_ENV || 'development');
     console.log('PORT:', process.env.PORT || 5001);
-    console.log('MONGO_URI:', process.env.MONGO_URI ? '✓ Set' : '✗ Not Set');
     console.log('GEMINI_API_KEY:', (process.env.GEMINI_API_KEY || process.env.gemini_key) ? '✓ Set' : '✗ Not Set');
     console.log('OPENROUTER_API_KEY:', process.env.OPENROUTER_API_KEY ? '✓ Set' : '✗ Not Set');
     console.log('PINECONE_API_KEY:', process.env.PINECONE_API_KEY ? '✓ Set' : '✗ Not Set (RAG disabled)');

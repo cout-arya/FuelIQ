@@ -3,12 +3,12 @@ const jwt = require('jsonwebtoken');
 const app = require('../app');
 const User = require('../models/User');
 const MealPlan = require('../models/MealPlan');
+const { FALLBACK_MEALS } = require('../services/mealPlanService');
 
 describe('MealPlan Endpoints', () => {
   let userToken, userId;
 
   beforeEach(async () => {
-    process.env.JWT_SECRET = 'test_secret';
     const user = await User.create({ 
       name: 'User 1', 
       email: 'u1@test.com', 
@@ -28,7 +28,7 @@ describe('MealPlan Endpoints', () => {
     userToken = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '30d' });
   });
 
-  it('POST /api/mealplan/generate → mock Gemini response using nock, verify MealPlan saved with userId, goal, totalCalories, meals array', async () => {
+  it('POST /api/mealplan/generate → saves a plan for the user', async () => {
     const res = await request(app)
       .post('/api/mealplan/generate')
       .set('Authorization', `Bearer ${userToken}`)
@@ -42,46 +42,75 @@ describe('MealPlan Endpoints', () => {
     expect(Array.isArray(plans[0].meals)).toBe(true);
   });
 
-  it('GET /api/mealplan/current → returns most recent active plan for user', async () => {
+  it('GET /api/mealplan/today → null before generating, then the generated plan', async () => {
+    const today = () => request(app).get('/api/mealplan/today').set('Authorization', `Bearer ${userToken}`);
+
+    expect((await today()).body.plan).toBeNull();
+
     await request(app)
       .post('/api/mealplan/generate')
       .set('Authorization', `Bearer ${userToken}`)
       .send({ isTrainingDay: true });
-      
-    const res = await request(app)
-      .get('/api/mealplan/current')
-      .set('Authorization', `Bearer ${userToken}`);
-      
-    expect(res.statusCode).toBe(200);
-    expect(res.body.plan).toBeDefined();
-    expect(res.body.plan.userId.toString()).toBe(userId.toString());
+
+    expect((await today()).body.plan.userId).toBe(userId.toString());
   });
 
-  it('GET /api/mealplan/current with no plan yet → 404', async () => {
-    const res = await request(app)
-      .get('/api/mealplan/current')
-      .set('Authorization', `Bearer ${userToken}`);
-      
-    expect(res.statusCode).toBe(404);
-  });
-
-  it('POST /api/mealplan/:planId/regenerate-meal → mock Gemini, verify only the target meal is replaced, rest of plan is unchanged', async () => {
-    const genRes = await request(app)
+  it('POST /api/mealplan/regenerate-meal → replaces only the target meal', async () => {
+    const { body: original } = await request(app)
       .post('/api/mealplan/generate')
       .set('Authorization', `Bearer ${userToken}`)
       .send({ isTrainingDay: true });
-      
-    const planId = genRes.body._id;
-    const originalMeal0 = genRes.body.meals[0].foodName;
-    const originalMeal1 = genRes.body.meals[1].foodName;
 
     const res = await request(app)
-      .post(`/api/mealplan/${planId}/regenerate-meal`)
+      .post('/api/mealplan/regenerate-meal')
       .set('Authorization', `Bearer ${userToken}`)
       .send({ mealIndex: 0 });
-      
+
     expect(res.statusCode).toBe(200);
-    expect(res.body.plan.meals[0].foodName).not.toBe(originalMeal0);
-    expect(res.body.plan.meals[1].foodName).toBe(originalMeal1);
+    expect(res.body.plan.meals[0].foodName).not.toBe(original.meals[0].foodName);
+    expect(res.body.plan.meals[0].regenerateCount).toBe(1);
+    expect(res.body.plan.meals[1].foodName).toBe(original.meals[1].foodName);
+  });
+
+  it.each([-1, 9, 'length', undefined])('POST /api/mealplan/regenerate-meal with index %p → 400', async (mealIndex) => {
+    const res = await request(app)
+      .post('/api/mealplan/regenerate-meal')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ mealIndex });
+
+    expect(res.statusCode).toBe(400);
+  });
+
+  it('fills in meals the AI left out, so a plan always has all four', async () => {
+    // The default mock only returns breakfast and lunch.
+    const res = await request(app)
+      .post('/api/mealplan/generate')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({});
+
+    expect(res.body.meals.map((meal) => meal.mealType)).toEqual(['breakfast', 'lunch', 'snack', 'dinner']);
+  });
+
+  it('keeps plans long enough for the 3-day anti-repetition rule', async () => {
+    const res = await request(app)
+      .post('/api/mealplan/generate')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({});
+
+    const daysKept = (new Date(res.body.expiresAt) - Date.now()) / 86400000;
+    expect(daysKept).toBeGreaterThan(3);
+  });
+});
+
+describe('Fallback meals respect the diet', () => {
+  const FORBIDDEN = {
+    vegan: /\begg|omelette|chicken|fish|mutton|paneer|curd|raita|milk|whey|ghee/i,
+    vegetarian: /\begg|omelette|chicken|fish|mutton/i,
+    eggetarian: /chicken|fish|mutton/i,
+  };
+
+  it.each(Object.entries(FORBIDDEN))('%s', (diet, forbidden) => {
+    const names = Object.values(FALLBACK_MEALS[diet]).flat();
+    expect(names.filter((name) => forbidden.test(name))).toEqual([]);
   });
 });

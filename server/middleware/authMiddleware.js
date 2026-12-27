@@ -1,41 +1,31 @@
 const jwt = require('jsonwebtoken');
 const asyncHandler = require('express-async-handler');
 const User = require('../models/User');
+const httpError = require('../utils/httpError');
 
+const verifyToken = (token) => {
+    try {
+        return jwt.verify(token, process.env.JWT_SECRET);
+    } catch (error) {
+        throw httpError(401, error.name === 'TokenExpiredError' ? 'Token expired' : 'Not authorized, token failed');
+    }
+};
+
+/**
+ * Require a valid JWT and load the user as `req.user`.
+ *
+ * Only token problems produce a 401. The client signs the user out on 401, so
+ * a database error here has to surface as a 500 instead.
+ */
 const protect = asyncHandler(async (req, res, next) => {
-    let token;
+    const [scheme, token] = (req.headers.authorization || '').split(' ');
+    if (scheme !== 'Bearer' || !token) throw httpError(401, 'No token provided');
 
-    if (
-        req.headers.authorization &&
-        req.headers.authorization.startsWith('Bearer')
-    ) {
-        try {
-            token = req.headers.authorization.split(' ')[1];
+    const { id } = verifyToken(token);
+    req.user = await User.findById(id).select('-password');
+    if (!req.user) throw httpError(401, 'Not authorized, user not found');
 
-            const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-            req.user = await User.findById(decoded.id).select('-password');
-
-            if (!req.user) {
-                res.status(401);
-                throw new Error('Not authorized, user not found');
-            }
-
-            next();
-        } catch (error) {
-            console.error(error);
-            res.status(401);
-            if (error.name === 'TokenExpiredError') {
-                throw new Error('Token expired');
-            }
-            throw new Error('Not authorized, token failed');
-        }
-    }
-
-    if (!token) {
-        res.status(401);
-        throw new Error('No token provided');
-    }
+    next();
 });
 
 module.exports = { protect };
