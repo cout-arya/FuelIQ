@@ -12,6 +12,21 @@ const STEPS = [
     { key: 'preferences', title: 'Preferences', subtitle: 'Cuisine style and budget' },
 ];
 
+const OptionButton = ({ label, value, current, onChange, emoji }) => (
+    <button
+        type="button"
+        onClick={() => onChange(value)}
+        className={`px-4 py-2.5 rounded-xl text-sm font-medium transition-all border ${
+            current === value
+                ? 'bg-primary/15 border-primary/40 text-primary'
+                : 'bg-surface-2 border-white/5 text-text-secondary hover:border-white/10'
+        }`}
+    >
+        {emoji && <span className="mr-1.5">{emoji}</span>}
+        {label}
+    </button>
+);
+
 const Onboarding = () => {
     const [step, setStep] = useState(0);
     const [loading, setLoading] = useState(false);
@@ -35,11 +50,15 @@ const Onboarding = () => {
         setProfile(prev => ({ ...prev, [field]: value }));
     };
 
-    const handleComplete = async () => {
-        if (!profile.age || !profile.height || !profile.weight) {
-            return toast.error('Please fill in your body metrics');
+    const handleNext = () => {
+        // Catch missing metrics here, not three steps later.
+        if (step === 0 && (!profile.age || !profile.height || !profile.weight)) {
+            return toast.error('Please fill in your age, height and weight');
         }
+        setStep(s => s + 1);
+    };
 
+    const handleComplete = async () => {
         setLoading(true);
         try {
             const { data } = await axios.post('/users/complete-onboarding', {
@@ -59,21 +78,6 @@ const Onboarding = () => {
             setLoading(false);
         }
     };
-
-    const OptionButton = ({ label, value, current, onChange, emoji }) => (
-        <button
-            type="button"
-            onClick={() => onChange(value)}
-            className={`px-4 py-2.5 rounded-xl text-sm font-medium transition-all border ${
-                current === value
-                    ? 'bg-primary/15 border-primary/40 text-primary'
-                    : 'bg-surface-2 border-white/5 text-text-secondary hover:border-white/10'
-            }`}
-        >
-            {emoji && <span className="mr-1.5">{emoji}</span>}
-            {label}
-        </button>
-    );
 
     const renderStep = () => {
         switch (step) {
@@ -235,7 +239,7 @@ const Onboarding = () => {
                         </button>
                     )}
                     <button
-                        onClick={step < STEPS.length - 1 ? () => setStep(s => s + 1) : handleComplete}
+                        onClick={step < STEPS.length - 1 ? handleNext : handleComplete}
                         disabled={loading}
                         className="flex-1 flex items-center justify-center gap-1 py-3 bg-primary hover:bg-primary-dark text-white font-semibold rounded-xl transition-all disabled:opacity-50 active:scale-[0.98]"
                     >

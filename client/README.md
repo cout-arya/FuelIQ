@@ -28,7 +28,7 @@ The dev server proxies `/api` to the backend at `http://127.0.0.1:5001`
 - `/` landing
 - `/login`, `/register`
 - `/onboarding` (after signup)
-- `/home` food logging
+- `/home` food logging and removal
 - `/plan` AI meal plan
 - `/progress` weekly macros, weight, streak
 - `/settings` profile, export, account deletion

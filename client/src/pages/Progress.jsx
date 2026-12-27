@@ -3,6 +3,7 @@ import axios from 'axios';
 import MacroRing from '../components/MacroRing';
 import { IoFlame, IoTrendingUp, IoTrendingDown, IoScale } from 'react-icons/io5';
 import toast from 'react-hot-toast';
+import { errorMessage } from '../utils/errorMessage';
 
 const Progress = () => {
     const [weeklyData, setWeeklyData] = useState([]);
@@ -28,7 +29,7 @@ const Progress = () => {
             setStreak(weekRes.data.streak || { count: 0 });
             setWeightHistory(weightRes.data || []);
         } catch (err) {
-            console.error('Failed to fetch progress:', err);
+            toast.error(errorMessage(err, 'Failed to load your progress'));
         } finally {
             setLoading(false);
         }
@@ -51,13 +52,10 @@ const Progress = () => {
         }
     };
 
-    // Calculate weekly averages
-    const weekAvg = weeklyData.length > 0 ? {
-        calories: Math.round(weeklyData.reduce((s, d) => s + d.calories, 0) / 7),
-        protein: Math.round(weeklyData.reduce((s, d) => s + d.protein, 0) / 7),
-        carbs: Math.round(weeklyData.reduce((s, d) => s + d.carbs, 0) / 7),
-        fats: Math.round(weeklyData.reduce((s, d) => s + d.fats, 0) / 7),
-    } : { calories: 0, protein: 0, carbs: 0, fats: 0 };
+    // Average over the days that have logs. Dividing by 7 made one good day look like 14%.
+    const loggedDays = weeklyData.filter(d => d.mealCount > 0);
+    const dailyAverage = (key) =>
+        Math.round(loggedDays.reduce((sum, d) => sum + d[key], 0) / Math.max(loggedDays.length, 1));
 
     // Find max calories in week for bar chart scaling
     const maxCal = Math.max(...weeklyData.map(d => d.calories), targets?.calories || 2200, 1);
@@ -125,12 +123,12 @@ const Progress = () => {
 
             {/* Weekly Macro Adherence */}
             <div className="glass-card rounded-2xl p-4 mb-5">
-                <h3 className="text-xs font-medium text-text-secondary mb-3">Weekly Average</h3>
+                <h3 className="text-xs font-medium text-text-secondary mb-3">Daily Average ({loggedDays.length} of 7 days logged)</h3>
                 <div className="flex items-center justify-around mb-4">
-                    <MacroRing value={weekAvg.calories} target={targets?.calories || 2200} label="Cal/day" color="calories" size={70} strokeWidth={6} />
-                    <MacroRing value={weekAvg.protein} target={targets?.protein || 140} label="Protein" color="protein" size={55} strokeWidth={4} />
-                    <MacroRing value={weekAvg.carbs} target={targets?.carbs || 250} label="Carbs" color="carbs" size={55} strokeWidth={4} />
-                    <MacroRing value={weekAvg.fats} target={targets?.fats || 70} label="Fats" color="fats" size={55} strokeWidth={4} />
+                    <MacroRing value={dailyAverage('calories')} target={targets?.calories || 2200} label="Cal/day" color="calories" size={70} strokeWidth={6} />
+                    <MacroRing value={dailyAverage('protein')} target={targets?.protein || 140} label="Protein" color="protein" size={55} strokeWidth={4} />
+                    <MacroRing value={dailyAverage('carbs')} target={targets?.carbs || 250} label="Carbs" color="carbs" size={55} strokeWidth={4} />
+                    <MacroRing value={dailyAverage('fats')} target={targets?.fats || 70} label="Fats" color="fats" size={55} strokeWidth={4} />
                 </div>
             </div>
 
@@ -145,7 +143,7 @@ const Progress = () => {
 
                         return (
                             <div key={day.date} className="flex-1 flex flex-col items-center gap-1 relative">
-                                <span className="text-[9px] text-text-muted">{day.calories > 0 ? day.calories : ''}</span>
+                                <span className="text-[9px] text-text-muted">{day.calories > 0 ? Math.round(day.calories) : ''}</span>
                                 <div className="w-full relative" style={{ height: '100px' }}>
                                     {/* Target line indicator */}
                                     {targets?.calories && (

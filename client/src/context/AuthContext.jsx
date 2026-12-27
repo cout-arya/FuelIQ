@@ -20,8 +20,6 @@ if (storedUser?.token) {
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(storedUser);
-    // Session hydration is synchronous, so the app is ready immediately.
-    const loading = false;
 
     const logout = useCallback(() => {
         localStorage.removeItem('fueliq_user');
@@ -81,7 +79,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     return (
-        <AuthContext.Provider value={{ user, login, register, logout, updateUser, loading }}>
+        <AuthContext.Provider value={{ user, login, register, logout, updateUser }}>
             {children}
         </AuthContext.Provider>
     );

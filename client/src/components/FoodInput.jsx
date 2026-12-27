@@ -21,11 +21,12 @@ const FoodInput = ({ onSubmit, isLoading }) => {
         () => PLACEHOLDERS[Math.floor(Math.random() * PLACEHOLDERS.length)]
     );
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         if (!text.trim() || isLoading) return;
-        onSubmit(text.trim());
-        setText('');
+        // Keep the text when logging fails so it does not have to be retyped.
+        const logged = await onSubmit(text.trim());
+        if (logged) setText('');
     };
 
     return (

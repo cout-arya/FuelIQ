@@ -123,7 +123,7 @@ const LandingPage = () => {
                             <IoChevronForward className="transition-transform group-hover:translate-x-1" size={20} />
                         </Link>
                         <Link to="/login" className="flex items-center justify-center px-10 py-4 bg-surface-3/60 backdrop-blur-md hover:bg-surface-4 text-text-primary font-semibold text-lg rounded-xl transition-all border border-white/8 w-full sm:w-auto">
-                            View Demo
+                            Sign In
                         </Link>
                     </motion.div>
 
