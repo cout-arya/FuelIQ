@@ -15,8 +15,7 @@ const Progress = React.lazy(() => import('./pages/Progress'));
 const Settings = React.lazy(() => import('./pages/Settings'));
 
 const ProtectedRoute = ({ children }) => {
-    const { user, loading } = useAuth();
-    if (loading) return <LoadingSpinner text="Loading FuelIQ..." />;
+    const { user } = useAuth();
     if (!user) return <Navigate to="/login" />;
     return children;
 };

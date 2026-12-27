@@ -96,13 +96,4 @@ function formatContextForPrompt(documents) {
         .join('\n\n---\n\n');
 }
 
-module.exports = {
-    generateEmbedding,
-    similaritySearch,
-    retrieveContext,
-    formatContextForPrompt,
-    EMBEDDING_MODEL,
-    EMBEDDING_DIMENSIONS,
-    PINECONE_DEFAULT_INDEX,
-    EMBEDDING_TASK_TYPES,
-};
+module.exports = { generateEmbedding, retrieveContext, formatContextForPrompt };

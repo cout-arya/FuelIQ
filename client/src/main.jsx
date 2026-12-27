@@ -16,6 +16,9 @@ axios.defaults.baseURL = apiBase ? `${apiBase}/api` : '/api';
 // Never leave a form stuck in a loading state if the API is unreachable.
 axios.defaults.timeout = 20000;
 
+// Start waking a sleeping API while the visitor is still reading the page.
+axios.get('/health', { timeout: 75000 }).catch(() => {});
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>

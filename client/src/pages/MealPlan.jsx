@@ -3,6 +3,8 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import MealCard from '../components/MealCard';
 import MacroRing from '../components/MacroRing';
+import { AI_REQUEST } from '../constants';
+import { errorMessage } from '../utils/errorMessage';
 import { IoSparkles, IoRefresh, IoRestaurantOutline, IoSyncOutline, IoBarbellOutline, IoBedOutline, IoHardwareChipOutline } from 'react-icons/io5';
 
 const MealPlan = () => {
@@ -20,8 +22,9 @@ const MealPlan = () => {
         try {
             const { data } = await axios.get('/mealplan/today');
             setPlan(data.plan);
+            if (data.plan) setIsTrainingDay(data.plan.isTrainingDay);
         } catch (err) {
-            console.error('Failed to fetch plan:', err);
+            toast.error(errorMessage(err, 'Failed to load your plan'));
         } finally {
             setLoading(false);
         }
@@ -30,11 +33,11 @@ const MealPlan = () => {
     const generatePlan = async () => {
         setGenerating(true);
         try {
-            const { data } = await axios.post('/mealplan/generate', { isTrainingDay });
+            const { data } = await axios.post('/mealplan/generate', { isTrainingDay }, AI_REQUEST);
             setPlan(data);
             toast.success('Meal plan generated!', { icon: <IoRestaurantOutline className="text-primary" /> });
         } catch (err) {
-            toast.error(err.response?.data?.message || 'Failed to generate plan');
+            toast.error(errorMessage(err, 'Failed to generate plan'));
         } finally {
             setGenerating(false);
         }
@@ -43,11 +46,11 @@ const MealPlan = () => {
     const regenerateMeal = async (mealIndex) => {
         setRegeneratingIdx(mealIndex);
         try {
-            const { data } = await axios.post('/mealplan/regenerate-meal', { mealIndex });
+            const { data } = await axios.post('/mealplan/regenerate-meal', { mealIndex }, AI_REQUEST);
             setPlan(data.plan);
             toast.success('Meal swapped!', { icon: <IoSyncOutline className="text-primary" /> });
-        } catch {
-            toast.error('Failed to regenerate meal');
+        } catch (err) {
+            toast.error(errorMessage(err, 'Failed to regenerate meal'));
         } finally {
             setRegeneratingIdx(null);
         }

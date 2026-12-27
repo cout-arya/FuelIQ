@@ -1,14 +1,7 @@
-import { IoTime, IoNutrition } from 'react-icons/io5';
+import { IoTrashOutline } from 'react-icons/io5';
+import { MEAL_ICONS } from '../constants';
 
-const FoodLogEntry = ({ log }) => {
-    const mealIcons = {
-        breakfast: '🌅',
-        lunch: '☀️',
-        snack: '🍎',
-        dinner: '🌙',
-        other: '🍽️',
-    };
-
+const FoodLogEntry = ({ log, onDelete, isDeleting }) => {
     const timeStr = new Date(log.createdAt).toLocaleTimeString('en-IN', {
         hour: '2-digit',
         minute: '2-digit',
@@ -19,7 +12,7 @@ const FoodLogEntry = ({ log }) => {
         <div className="glass-card rounded-xl p-3 animate-slide-up">
             <div className="flex items-start justify-between">
                 <div className="flex items-start gap-2.5 flex-1">
-                    <span className="text-lg mt-0.5">{mealIcons[log.mealType] || '🍽️'}</span>
+                    <span className="text-lg mt-0.5">{MEAL_ICONS[log.mealType] || MEAL_ICONS.other}</span>
                     <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-text-primary truncate">
                             {log.rawInput}
@@ -44,7 +37,7 @@ const FoodLogEntry = ({ log }) => {
                                     <span key={i} className="text-[10px] px-1.5 py-0.5 rounded bg-surface-3 text-text-secondary">
                                         {item.foodName}
                                         {item.ragSourceId && (
-                                            <span className="ml-1 text-accent" title="ICMR/NIN verified">✓</span>
+                                            <span className="ml-1 text-accent" title="Matched in the FuelIQ food database">✓</span>
                                         )}
                                     </span>
                                 ))}
@@ -52,9 +45,19 @@ const FoodLogEntry = ({ log }) => {
                         )}
                     </div>
                 </div>
-                <span className="text-[10px] text-text-muted whitespace-nowrap ml-2">
-                    {timeStr}
-                </span>
+                <div className="flex flex-col items-end gap-1.5 ml-2">
+                    <span className="text-[10px] text-text-muted whitespace-nowrap">
+                        {timeStr}
+                    </span>
+                    <button
+                        onClick={() => onDelete(log._id)}
+                        disabled={isDeleting}
+                        aria-label={`Delete ${log.rawInput}`}
+                        className="p-1 text-text-muted hover:text-error transition-colors disabled:opacity-40"
+                    >
+                        <IoTrashOutline size={14} />
+                    </button>
+                </div>
             </div>
         </div>
     );

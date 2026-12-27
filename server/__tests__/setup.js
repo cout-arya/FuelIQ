@@ -1,6 +1,19 @@
 const { MongoMemoryServer } = require('mongodb-memory-server');
+const os = require('os');
 const mongoose = require('mongoose');
 const nock = require('nock');
+
+// app.js loads .env. Setting these first keeps real keys out of the tests, and
+// blocking the network guarantees no test can reach a live service.
+Object.assign(process.env, {
+  JWT_SECRET: 'test_secret',
+  GEMINI_API_KEY: 'mock_intercepted_by_nock',
+  OPENROUTER_API_KEY: '',
+  PINECONE_API_KEY: '',
+  REDIS_URI: '',
+});
+nock.disableNetConnect();
+nock.enableNetConnect('127.0.0.1');
 
 let mongoServer;
 
@@ -12,8 +25,10 @@ beforeAll(async () => {
     await mongoose.disconnect();
   }
   
-  await mongoose.connect(mongoUri);
-});
+  // The driver loads `os` with a dynamic import(), which Jest's sandbox rejects.
+  // Without it the handshake is empty and MongoDB refuses the connection.
+  await mongoose.connect(mongoUri, { runtimeAdapters: { os } });
+}, 60000); // the first run on a machine downloads mongod
 
 beforeEach(async () => {
   const collections = mongoose.connection.collections;

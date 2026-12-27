@@ -2,11 +2,20 @@ const express = require('express');
 const dotenv = require('dotenv');
 const cors = require('cors');
 const compression = require('compression');
+const helmet = require('helmet');
 const mongoose = require('mongoose');
+const httpError = require('./utils/httpError');
+const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 dotenv.config();
 
 const app = express();
+
+// Render and nginx each put one proxy in front of the app. Trusting it gives
+// the rate limiter the real client IP.
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
+
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(compression());
 
 const allowedOrigins = [
@@ -21,21 +30,21 @@ const allowedOrigins = [
     ...(process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : [])
 ].filter(Boolean).map((origin) => origin.trim().replace(/\/+$/, ''));
 
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ limit: '10mb', extended: true }));
-
 app.use(cors({
     origin: function (origin, callback) {
         // Allow requests with no origin (like mobile apps or curl requests)
         if (!origin) return callback(null, true);
-        if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV !== 'production') {
+        if (allowedOrigins.includes(origin) || process.env.NODE_ENV !== 'production') {
             callback(null, true);
         } else {
-            callback(new Error('Not allowed by CORS'));
+            callback(httpError(403, 'Not allowed by CORS'));
         }
     },
     credentials: true
 }));
+
+// After CORS, so the browser can read a "malformed body" error too.
+app.use(express.json());
 
 // Health check
 app.get('/', (req, res) => {
@@ -61,7 +70,6 @@ app.use('/api/progress', require('./routes/progressRoutes'));
 app.use('/api/export', require('./routes/exportRoutes'));
 
 // Error handling
-const { notFound, errorHandler } = require('./middleware/errorHandler');
 app.use(notFound);
 app.use(errorHandler);
 

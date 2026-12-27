@@ -5,6 +5,8 @@ import toast from 'react-hot-toast';
 import FoodInput from '../components/FoodInput';
 import FoodLogEntry from '../components/FoodLogEntry';
 import MacroRing from '../components/MacroRing';
+import { logMeal } from '../utils/logMeal';
+import { errorMessage } from '../utils/errorMessage';
 import { IoFlame, IoHelpCircleOutline, IoSparkles, IoRestaurantOutline } from 'react-icons/io5';
 
 const Home = () => {
@@ -12,10 +14,10 @@ const Home = () => {
     const [logs, setLogs] = useState([]);
     const [dailyTotals, setDailyTotals] = useState({ calories: 0, protein: 0, carbs: 0, fats: 0 });
     const [targets, setTargets] = useState(null);
-    const [isLogging, setIsLogging] = useState(false);
+    const [progress, setProgress] = useState(null); // current stage while logging
     const [loadingLogs, setLoadingLogs] = useState(true);
-
-
+    const [streak, setStreak] = useState(user?.streak?.count || 0);
+    const [deletingId, setDeletingId] = useState(null);
 
     useEffect(() => {
         fetchLogs();
@@ -27,30 +29,46 @@ const Home = () => {
             setLogs(data.logs || []);
             setDailyTotals(data.dailyTotals || { calories: 0, protein: 0, carbs: 0, fats: 0 });
             setTargets(data.targets);
+            setStreak(data.streak?.count || 0);
         } catch (err) {
-            console.error('Failed to fetch logs:', err);
+            toast.error(errorMessage(err, 'Failed to load your meals'));
         } finally {
             setLoadingLogs(false);
         }
     };
 
     const handleLogMeal = async (text) => {
-        setIsLogging(true);
+        setProgress({ stage: 'parsing' });
         try {
-            const { data } = await axios.post('/nutrition/log', { text });
+            const data = await logMeal(text, setProgress);
             toast.success('Meal logged!', { icon: <IoFlame className="text-primary" /> });
             fetchLogs(); // Refresh
 
-            if (data.needsClarification) {
-                toast(data.clarificationQuestion || 'Was this home-cooked or restaurant?', {
+            if (data.estimatedItems?.length > 0) {
+                toast(`Not in our food database, so macros are an AI estimate: ${data.estimatedItems.join(', ')}`, {
                     icon: <IoHelpCircleOutline className="text-amber-500" size={20} />,
                     duration: 5000
                 });
             }
+            return true;
         } catch (err) {
-            toast.error(err.response?.data?.message || 'Failed to log meal');
+            toast.error(errorMessage(err, 'Failed to log meal'));
+            return false;
         } finally {
-            setIsLogging(false);
+            setProgress(null);
+        }
+    };
+
+    const handleDeleteLog = async (id) => {
+        setDeletingId(id);
+        try {
+            await axios.delete(`/nutrition/logs/${id}`);
+            await fetchLogs();
+            toast.success('Meal removed');
+        } catch (err) {
+            toast.error(errorMessage(err, 'Failed to remove meal'));
+        } finally {
+            setDeletingId(null);
         }
     };
 
@@ -71,17 +89,17 @@ const Home = () => {
                         {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}
                     </p>
                 </div>
-                {user?.streak?.count > 0 && (
+                {streak > 0 && (
                     <div className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-semibold">
                         <IoFlame size={14} />
-                        {user.streak.count} day streak
+                        {streak} day streak
                     </div>
                 )}
             </div>
 
             {/* Food Input — THE primary element per PRD */}
             <div className="mb-6">
-                <FoodInput onSubmit={handleLogMeal} isLoading={isLogging} />
+                <FoodInput onSubmit={handleLogMeal} progress={progress} />
             </div>
 
             {/* Macro Progress Rings */}
@@ -113,7 +131,12 @@ const Home = () => {
                 ) : (
                     <div className="space-y-2.5">
                         {logs.map(log => (
-                            <FoodLogEntry key={log._id} log={log} />
+                            <FoodLogEntry
+                                key={log._id}
+                                log={log}
+                                onDelete={handleDeleteLog}
+                                isDeleting={deletingId === log._id}
+                            />
                         ))}
                     </div>
                 )}

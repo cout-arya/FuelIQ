@@ -1,18 +1,12 @@
 import { IoRefresh } from 'react-icons/io5';
+import { MEAL_ICONS } from '../constants';
 
 const MealCard = ({ meal, index, onRegenerate, isRegenerating }) => {
-    const mealIcons = {
-        breakfast: '🌅',
-        lunch: '☀️',
-        snack: '🍎',
-        dinner: '🌙',
-    };
-
     return (
         <div className="glass-card rounded-2xl p-4 animate-fade-in">
             <div className="flex items-start justify-between mb-2">
                 <div className="flex items-center gap-2">
-                    <span className="text-xl">{mealIcons[meal.mealType] || '🍽️'}</span>
+                    <span className="text-xl">{MEAL_ICONS[meal.mealType] || MEAL_ICONS.other}</span>
                     <div>
                         <h3 className="text-sm font-semibold text-text-primary capitalize">
                             {meal.mealType}

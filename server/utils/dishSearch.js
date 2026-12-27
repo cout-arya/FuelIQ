@@ -29,6 +29,12 @@ const STOP_WORDS = new Set([
     'ka', 'ki', 'ke', 'mein', 'me', 'ek', 'one', 'two', 'three',
 ]);
 
+// Describe how a food was made, not which food it is.
+const DESCRIPTORS = new Set([
+    'plain', 'homemade', 'home', 'cooked', 'fresh', 'indian', 'style', 'restaurant', 'dhaba',
+    'bowl', 'cup', 'glass', 'katori', 'piece', 'plate', 'serving',
+]);
+
 let cachedDishes = null;
 
 const slugify = (value) =>
@@ -105,6 +111,7 @@ function parseDishes() {
                     fibre: match[5] ? Number(match[5]) : 0,
                     notes,
                     source: file,
+                    text: block.trim(),
                     searchText: `${name} ${portionMatch?.[1] || ''} ${notes}`.toLowerCase(),
                 });
             }
@@ -159,7 +166,7 @@ function searchDishes(query, limit = 10) {
             }
         }
 
-        if (matches > 0) scored.push({ dish, score, matchedAll: matches === tokens.length });
+        if (matches > 0) scored.push({ dish, score });
     }
 
     return scored
@@ -168,15 +175,45 @@ function searchDishes(query, limit = 10) {
         .map(({ dish }) => dish);
 }
 
+/** Words that identify a food, without plurals or cooking descriptors. */
+const foodWords = (text) =>
+    tokenize(text)
+        .filter((word) => (word.length > 2 || /^\d{2}$/.test(word)) && !DESCRIPTORS.has(word))
+        .map((word) => (word.length > 3 ? word.replace(/s$/, '') : word));
+
+/** Does this knowledge-base text actually talk about the food? */
+function mentionsFood(text, foodName) {
+    const wanted = foodWords(foodName);
+    if (wanted.length === 0) return false;
+    const present = new Set(foodWords(text || ''));
+    return wanted.filter((word) => present.has(word)).length / wanted.length > 0.6;
+}
+
+/**
+ * The dish with exactly this name ("Roti / Chapati" answers to either one).
+ * Deliberately strict: it supplies macros when the AI is down, and no answer
+ * is better than logging egg curry for "eggs".
+ */
+function matchDish(foodName) {
+    const wanted = foodWords(foodName);
+    if (wanted.length === 0) return null;
+
+    return allDishes().find((dish) =>
+        dish.foodName.split('/').some((name) => {
+            const words = foodWords(name);
+            return words.length === wanted.length && wanted.every((word) => words.includes(word));
+        })) || null;
+}
+
 function findDishById(id) {
     return allDishes().find((dish) => dish.id === id) || null;
 }
 
-/** Strip internal search fields before sending an entry to a client. */
+/** Strip internal fields before sending an entry to a client. */
 function toPublicDish(dish) {
     if (!dish) return null;
-    const { searchText, ...publicDish } = dish;
+    const { searchText, text, ...publicDish } = dish;
     return publicDish;
 }
 
-module.exports = { searchDishes, findDishById, toPublicDish, allDishes };
+module.exports = { searchDishes, findDishById, toPublicDish, matchDish, mentionsFood };

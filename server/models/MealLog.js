@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { round1 } = require('../utils/macros');
 
 const MealLogSchema = new mongoose.Schema({
     userId: {
@@ -54,15 +55,14 @@ const MealLogSchema = new mongoose.Schema({
 MealLogSchema.index({ userId: 1, date: 1 });
 
 // Pre-save: auto-calculate totals from parsed items
-MealLogSchema.pre('save', function (next) {
-    if (this.parsedItems && this.parsedItems.length > 0) {
-        this.totalCalories = this.parsedItems.reduce((sum, item) => sum + (item.calories || 0), 0);
-        this.totalProtein = this.parsedItems.reduce((sum, item) => sum + (item.protein || 0), 0);
-        this.totalCarbs = this.parsedItems.reduce((sum, item) => sum + (item.carbs || 0), 0);
-        this.totalFats = this.parsedItems.reduce((sum, item) => sum + (item.fats || 0), 0);
-        this.totalFibre = this.parsedItems.reduce((sum, item) => sum + (item.fibre || 0), 0);
-    }
-    next();
+MealLogSchema.pre('save', function () {
+    const total = (key) => round1(this.parsedItems.reduce((sum, item) => sum + (item[key] || 0), 0));
+
+    this.totalCalories = total('calories');
+    this.totalProtein = total('protein');
+    this.totalCarbs = total('carbs');
+    this.totalFats = total('fats');
+    this.totalFibre = total('fibre');
 });
 
 module.exports = mongoose.model('MealLog', MealLogSchema);

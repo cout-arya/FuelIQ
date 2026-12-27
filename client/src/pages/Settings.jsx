@@ -4,6 +4,30 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import { IoFlame, IoDownload, IoTrash, IoLogOut, IoChevronForward } from 'react-icons/io5';
 
+// Defined outside Settings on purpose: a component created during render is a new
+// type each time, so React remounts its inputs and they lose focus while typing.
+const Section = ({ title, children }) => (
+    <div className="mb-6">
+        <h3 className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-3">{title}</h3>
+        {children}
+    </div>
+);
+
+const SelectField = ({ label, value, onChange, options }) => (
+    <div className="mb-3">
+        <label className="block text-xs text-text-secondary mb-1">{label}</label>
+        <select
+            value={value}
+            onChange={e => onChange(e.target.value)}
+            className="w-full px-3 py-2.5 bg-surface-2 border border-white/5 rounded-xl text-sm text-text-primary focus:border-primary/30"
+        >
+            {options.map(opt => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+            ))}
+        </select>
+    </div>
+);
+
 const Settings = () => {
     const { user, updateUser, logout } = useAuth();
     const [profile, setProfile] = useState({
@@ -80,28 +104,6 @@ const Settings = () => {
             toast.error('Failed to delete account');
         }
     };
-
-    const Section = ({ title, children }) => (
-        <div className="mb-6">
-            <h3 className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-3">{title}</h3>
-            {children}
-        </div>
-    );
-
-    const SelectField = ({ label, value, onChange, options }) => (
-        <div className="mb-3">
-            <label className="block text-xs text-text-secondary mb-1">{label}</label>
-            <select
-                value={value}
-                onChange={e => onChange(e.target.value)}
-                className="w-full px-3 py-2.5 bg-surface-2 border border-white/5 rounded-xl text-sm text-text-primary focus:border-primary/30"
-            >
-                {options.map(opt => (
-                    <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-            </select>
-        </div>
-    );
 
     return (
         <div className="animate-fade-in">

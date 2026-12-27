@@ -6,14 +6,12 @@ const {
     logWeight,
     getWeightHistory,
     getWeeklyProgress,
-    getStreak,
-    getSummary
+    getSummary,
 } = require('../controllers/progressController');
 
 router.post('/weight', protect, logWeight);
-router.get('/weight', protect, cacheRoute(3600), getWeightHistory);
-router.get('/weekly', protect, cacheRoute(3600), getWeeklyProgress);
-router.get('/streak', protect, cacheRoute(3600), getStreak);
-router.get('/summary', protect, cacheRoute(3600), getSummary);
+router.get('/weight', protect, cacheRoute(), getWeightHistory);
+router.get('/weekly', protect, cacheRoute(), getWeeklyProgress);
+router.get('/summary', protect, cacheRoute(), getSummary);
 
 module.exports = router;

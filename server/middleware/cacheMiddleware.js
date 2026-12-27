@@ -1,5 +1,6 @@
 const { getRedisClient } = require('../config/redis');
 const { withTimeout } = require('../utils/withTimeout');
+const { formatDateKey } = require('../utils/dateHelpers');
 
 // A cache read should be effectively instant. If Redis is slow or the
 // connection is half-open, skip it and let the route hit MongoDB instead.
@@ -22,7 +23,8 @@ const cacheRoute = (duration = 3600) => {
             const redis = getRedisClient();
             if (!redis || !req.user?._id) return next();
 
-            const key = `cache:${req.user._id}:${req.originalUrl}`;
+            // Responses describe "today", so an entry must not survive IST midnight.
+            const key = `cache:${req.user._id}:${formatDateKey(new Date())}:${req.originalUrl}`;
             const cachedData = await withTimeout(
                 redis.get(key),
                 CACHE_READ_TIMEOUT_MS,

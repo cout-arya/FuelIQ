@@ -23,9 +23,13 @@ This project started as **Spottr** — a gym-buddy matching app with AI-powered 
 - **Vector store:** Pinecone (`PINECONE_INDEX_NAME`, default `fueliq-nutrition`). The old JSON vector store was replaced by `scripts/migrateToPinecone.js`.
 - **Embeddings:** `gemini-embedding-001`, 3072 dimensions, shared by indexing and querying through `server/config/embeddings.js`. Indexing uses `RETRIEVAL_DOCUMENT`; queries use `RETRIEVAL_QUERY`. The previous `text-embedding-004` (768-dim) query path did not match the 3072-dim index, so Pinecone rejected every query and RAG silently returned nothing.
 - **Dates:** day boundaries, weekly windows and streaks use IST (UTC+05:30) via `server/utils/dateHelpers.js`, independent of the server timezone.
-- **Caching:** Redis caches successful GET responses for one hour; user cache keys are invalidated on writes. Redis is optional.
-- **Tests:** 7 Jest suites / 31 tests using an in-memory MongoDB and mocked Gemini. CI runs them on Node 20 and 22.
-- **Dish lookup:** `/api/nutrition/search` and `/api/nutrition/dish/:id` are a real keyword search over the curated knowledge files (~480 parsed entries), separate from the Pinecone RAG flow.
+- **Caching:** Redis caches successful GET responses for up to one hour, keyed by IST day; any write clears all of that user's keys. Redis is optional.
+- **Tests:** 11 Jest suites / 89 tests (in-memory MongoDB, outbound network blocked) and 8 Playwright browser tests against the production build. CI runs both, plus lint and Docker builds.
+- **Accuracy:** median calorie error of 20.7% over 50 meals against the Indian Nutrient Databank; see the README for the comparison and its limits.
+- **Demo:** `POST /api/auth/demo` creates a throwaway account with a week of data, purged after 24 hours.
+- **AI models:** `gemini-3.5-flash-lite` (Google retired `gemini-2.5-flash` on Dec 1, 2026), falling back to Llama 3.3 70B on OpenRouter.
+- **Structure:** the old `aiController` is split into `services/` (LLM providers, food analysis, meal plans) and thin nutrition / meal plan controllers.
+- **Dish lookup:** `/api/nutrition/search` and `/api/nutrition/dish/:id` are a real keyword search over the curated knowledge files (~480 parsed entries), and food logging checks the same files for an exact name before it falls back to Pinecone.
 - **Removed:** the stale Spottr-era `ProfileSetup.jsx`, `cropImage.js`, and the duplicate `utils/embedNutrition.js` script.
 
 ---

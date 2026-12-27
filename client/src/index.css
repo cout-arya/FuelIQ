@@ -5,7 +5,6 @@
   --color-primary: #FF6B35;
   --color-primary-dark: #E55A2B;
   --color-primary-light: #FF8A5C;
-  --color-secondary: #004E64;
   --color-accent: #25A18E;
   --color-accent-light: #2EC4A8;
   --color-surface: #0A0A0F;
@@ -41,10 +40,6 @@
   0%, 100% { opacity: 0.6; filter: blur(60px); }
   50% { opacity: 1; filter: blur(80px); }
 }
-@keyframes floatUpDown {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-18px); }
-}
 @keyframes glowRing {
   0%, 100% { box-shadow: 0 0 20px rgba(255, 107, 53, 0.15), 0 0 60px rgba(255, 107, 53, 0.08); }
   50% { box-shadow: 0 0 30px rgba(255, 107, 53, 0.3), 0 0 80px rgba(255, 107, 53, 0.15); }
@@ -68,9 +63,6 @@
 }
 @utility animate-pulse-soft {
   animation: pulseSoft 2s infinite;
-}
-@utility animate-float {
-  animation: floatUpDown 6s ease-in-out infinite;
 }
 @utility animate-neon-pulse {
   animation: neonPulse 4s ease-in-out infinite;

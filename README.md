@@ -2,6 +2,16 @@
 
 **India's culturally-aware AI nutrition coach.**
 
+**[Live demo](https://fueliq-1.onrender.com)** — press **Try the Demo**, no sign-up
+needed. The API runs on a free host that sleeps when idle, so the first visit can
+take about 30 seconds.
+
+![Landing page](.github/screenshots/landing.png)
+
+| Log food in Hinglish | Track the week |
+|---|---|
+| ![Home](.github/screenshots/home.png) | ![Progress](.github/screenshots/progress.png) |
+
 FuelIQ turns natural Hinglish food descriptions ("2 roti with dal and dahi") into
 tracked macros, generates Indian meal plans, and shows progress without social
 noise or paywalls.
@@ -17,7 +27,9 @@ four guesses.
 ## Features
 
 - 🗣️ **Hinglish food logging** — parse mixed Hindi/English input into food items
-- 🧠 **RAG nutrition engine** — Gemini embeddings + Pinecone retrieve verified Indian food context before macros are calculated
+- 🧠 **Hybrid retrieval** — exact lookup in the curated food files first, then Gemini embeddings + Pinecone; an item is only marked ✓ when the retrieved text actually names that food
+- 🛟 **Degrades honestly** — if every AI provider is down, known foods use the curated data and unknown ones return an error instead of a silent 0 kcal
+- ⏱️ **Live progress** — logging streams each stage (reading, looking up, calculating) as it happens
 - 🍽️ **AI meal plans** — 4-meal plans based on goal, cuisine, diet, budget, and training day
 - 🔄 **Per-meal regeneration** — swap one meal within ±50 kcal / ±5g protein
 - 📊 **Progress tracking** — weekly macros, weight trend, streaks, 7-day chart
@@ -31,10 +43,11 @@ four guesses.
 | Frontend | React 19, Vite, Tailwind CSS v4, Framer Motion, React Router |
 | Backend | Node.js, Express, Mongoose |
 | Database | MongoDB |
-| AI | Gemini 2.5 Flash (parsing/plans), `gemini-embedding-001` (3072-dim) |
+| AI | Gemini 3.5 Flash-Lite with an OpenRouter fallback (parsing/plans), `gemini-embedding-001` (3072-dim) |
 | Retrieval | Pinecone vector index |
 | Cache | Redis (optional; disabled automatically when `REDIS_URI` is unset) |
 | Auth | JWT + bcryptjs |
+| Security | Helmet, CORS allowlist, per-user AI and per-account login rate limits |
 | Tests / CI | Jest + Supertest + mongodb-memory-server + nock, GitHub Actions |
 
 ## Architecture
@@ -46,11 +59,11 @@ client (React 19 + Vite + Tailwind v4)
         │  axios /api (Vite proxy in dev, nginx proxy in Docker)
         ▼
 server (Express)
-  /api/auth      JWT login + register
+  /api/auth      JWT login + register, throwaway demo accounts
   /api/users     profile, onboarding, account deletion
-  /api/nutrition Hinglish parse → RAG → macros → MealLog
+  /api/nutrition Hinglish parse → retrieval → macros → MealLog
   /api/mealplan  generate, today, per-meal regenerate
-  /api/progress  weight, weekly adherence, streak, summary
+  /api/progress  weight, weekly macros + streak, summary
   /api/export    JSON / CSV
         │
         ├── MongoDB (User, MealLog, MealPlan, WeightLog)
@@ -58,16 +71,16 @@ server (Express)
         └── Pinecone + Gemini embeddings (knowledge retrieval)
 ```
 
-**Food logging flow:** parse Hinglish with Gemini → embed each item → search
-Pinecone for verified context → ask Gemini for macros constrained by that
-context → save the log with `ragSourceId` / confidence per item → update streak
-→ invalidate cached progress responses.
+**Food logging flow:** parse Hinglish with Gemini → find each item in the curated
+files, or embed it and search Pinecone → ask Gemini for macros constrained by
+that context → save the log with `ragSourceId` / confidence per item → update
+streak → invalidate the user's cached responses.
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 22+ (20.19 is the minimum Mongoose 9 supports)
 - MongoDB (local or Atlas)
 - A Gemini API key
 - A Pinecone API key + index (optional for UI-only development; RAG degrades gracefully)
@@ -123,7 +136,9 @@ otherwise Pinecone rejects every query.
 | `MONGO_URI` | yes | MongoDB connection string |
 | `JWT_SECRET` | yes | JWT signing secret |
 | `GEMINI_API_KEY` | yes | Gemini parsing/plans/embeddings (`gemini_key` is also accepted for backwards compatibility) |
+| `GEMINI_MODEL` | no | Gemini model (default `gemini-3.5-flash-lite`) |
 | `OPENROUTER_API_KEY` | no | Fallback LLM provider |
+| `OPENROUTER_MODEL` | no | Fallback model (default `meta-llama/llama-3.3-70b-instruct`) |
 | `PINECONE_API_KEY` | no | Enables RAG retrieval |
 | `PINECONE_INDEX_NAME` | no | Index name (default `fueliq-nutrition`) |
 | `REDIS_URI` | no | Optional response cache. If unreachable, requests fall back to MongoDB. |
@@ -146,18 +161,50 @@ domain (e.g. `VITE_API_URL=https://your-api.onrender.com`).
 
 ```bash
 cd server
-npm test              # Jest + Supertest (in-memory MongoDB, Gemini mocked)
+npm test              # Jest + Supertest (in-memory MongoDB, no network access)
 npm run test:coverage
+
+cd ../client
+npm run test:e2e      # Playwright: real UI + API, in-memory MongoDB, no AI keys
 ```
 
-CI runs the same suite on Node 20 and 22 and builds both Docker images.
+The browser tests use your installed Chrome locally and Chromium in CI.
+
+CI runs the same suite on Node 22 and 24, lints and builds the client, runs
+the browser tests, and builds both Docker images.
+
+## Accuracy
+
+`npm run eval` (in `server/`) logs 50 Hinglish meals through the real pipeline and
+compares the calories with published values from the
+[Indian Nutrient Databank](https://doi.org/10.1016/j.cdnut.2024.103790), a source
+independent of both this project's food files and the model. Each meal is parsed
+once and then estimated with and without the retrieved data.
+
+| 50 meals, `gemini-3.5-flash-lite`, 27 Dec 2026 | With retrieval | Model alone |
+|---|---|---|
+| Median calorie error | **20.7%** | 23.8% |
+| Mean calorie error | **31.9%** | 38.0% |
+| Meals within 20% | **50%** | 40% |
+| Average bias (overestimate) | **+15.1%** | +27.5% |
+| Median protein error | 27.1% | 27.8% |
+
+Retrieval cut the mean calorie error by 6.1 points, but the 95% interval runs from
+15.1 better to 2.3 worse, so 50 meals are not enough to call that conclusive.
+82% of the foods had a matching source.
+
+What this does not measure: every meal states grams, so guessing portion sizes is
+not tested; deep-fried dishes are left out because the reference counts all of the
+frying oil; and each estimate was run once. Recipes also genuinely differ, so some
+of the error is disagreement between sources. Per-meal numbers are in
+[`server/eval/results.json`](server/eval/results.json).
 
 ## Project Structure
 
 ```
 ├── client/
 │   ├── src/
-│   │   ├── components/   BottomNav, FoodInput, FoodLogEntry, MacroRing, MealCard, ...
+│   │   ├── components/   BottomNav, FoodInput, FoodLogEntry, MacroRing, MealCard, AuthLayout, ...
 │   │   ├── context/      AuthContext
 │   │   ├── layouts/      MainLayout
 │   │   ├── pages/        Landing, Login, Register, Onboarding, Home, MealPlan, Progress, Settings
@@ -165,9 +212,11 @@ CI runs the same suite on Node 20 and 22 and builds both Docker images.
 │   └── vite.config.js
 ├── server/
 │   ├── config/           db, redis, embeddings
-│   ├── controllers/      auth, user, ai (nutrition + plans), progress, export
+│   ├── controllers/      auth, user, nutrition, mealPlan, progress, export
 │   ├── data/             Indian food knowledge base text files
-│   ├── middleware/       auth, cache, error handling
+│   ├── eval/             accuracy benchmark: labelled meals, runner, latest results
+│   ├── services/         llm (providers), foodAnalysis (parse → retrieve → macros), mealPlan
+│   ├── middleware/       auth, cache, rate limits, error handling
 │   ├── models/           User, MealLog, MealPlan, WeightLog
 │   ├── routes/           auth, users, nutrition, mealplan, progress, export
 │   ├── scripts/          embed_knowledge, migrateToPinecone, checkPinecone
@@ -184,9 +233,11 @@ CI runs the same suite on Node 20 and 22 and builds both Docker images.
 - The public `/api/nutrition/search` and `/api/nutrition/dish/:id` endpoints do
   keyword matching over the curated text knowledge base (no embeddings); fuzzy
   retrieval happens in the logging/meal-plan RAG flow instead.
-- Meal plans are cached per day with a 24-hour TTL.
-- AI calls fall back to OpenRouter, but an outage can still degrade macro
-  quality; the app is designed to keep working rather than block logging.
+- Plans are kept for 30 days (MongoDB TTL index) for anti-repetition and export.
+- A meal log takes roughly 2-6 seconds because it chains two model calls.
+- Gemini's free tier allows 15 requests a minute across all users (about 7 meal
+  logs). Beyond that, requests go to OpenRouter, then to the curated data.
+- The rate limiter keeps its counters in memory, so limits are per server instance.
 
 ## Security
 

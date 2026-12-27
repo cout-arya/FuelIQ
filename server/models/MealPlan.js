@@ -1,5 +1,8 @@
 const mongoose = require('mongoose');
 
+// Plans outlive their day so that anti-repetition and data export have history.
+const RETENTION_DAYS = 30;
+
 const MealPlanSchema = new mongoose.Schema({
     userId: {
         type: mongoose.Schema.Types.ObjectId,
@@ -32,7 +35,6 @@ const MealPlanSchema = new mongoose.Schema({
         protein: { type: Number, default: 0 },
         carbs: { type: Number, default: 0 },
         fats: { type: Number, default: 0 },
-        ragSourceId: { type: String },
         regenerateCount: { type: Number, default: 0 }
     }],
 
@@ -41,10 +43,9 @@ const MealPlanSchema = new mongoose.Schema({
     regionalCuisine: { type: String },
     budgetTier: { type: String },
 
-    // 24h cache — plans expire and can be regenerated
     expiresAt: {
         type: Date,
-        default: () => new Date(Date.now() + 24 * 60 * 60 * 1000),
+        default: () => new Date(Date.now() + RETENTION_DAYS * 24 * 60 * 60 * 1000),
         index: { expires: 0 } // MongoDB TTL index
     }
 }, { timestamps: true });

@@ -12,7 +12,14 @@ const PLACEHOLDERS = [
     'chole bhature from restaurant...',
 ];
 
-const FoodInput = ({ onSubmit, isLoading }) => {
+const describeProgress = ({ stage, foods }) => ({
+    parsing: 'Reading your meal...',
+    retrieving: `Looking up ${foods?.join(', ')}...`,
+    calculating: 'Calculating macros...',
+}[stage] || 'Saving...');
+
+const FoodInput = ({ onSubmit, progress }) => {
+    const isLoading = progress !== null;
     const [text, setText] = useState('');
 
     // Lazily pick one placeholder per mount. The initializer only runs once,
@@ -21,11 +28,12 @@ const FoodInput = ({ onSubmit, isLoading }) => {
         () => PLACEHOLDERS[Math.floor(Math.random() * PLACEHOLDERS.length)]
     );
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         if (!text.trim() || isLoading) return;
-        onSubmit(text.trim());
-        setText('');
+        // Keep the text when logging fails so it does not have to be retyped.
+        const logged = await onSubmit(text.trim());
+        if (logged) setText('');
     };
 
     return (
@@ -57,8 +65,8 @@ const FoodInput = ({ onSubmit, isLoading }) => {
                     </button>
                 </div>
             </div>
-            <p className="text-[10px] text-text-muted mt-1.5 ml-2">
-                Type in English or Hinglish — we understand both 🇮🇳
+            <p role="status" className={`text-[10px] mt-1.5 ml-2 truncate ${isLoading ? 'text-primary' : 'text-text-muted'}`}>
+                {isLoading ? describeProgress(progress) : 'Type in English or Hinglish — we understand both 🇮🇳'}
             </p>
         </form>
     );

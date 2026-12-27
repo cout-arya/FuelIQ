@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+const { startOfDay, startOfDayOffset, differenceInDays } = require('../utils/dateHelpers');
 
 const UserSchema = new mongoose.Schema({
     name: { type: String, required: true },
@@ -52,11 +53,8 @@ const UserSchema = new mongoose.Schema({
     // Onboarding state
     onboardingComplete: { type: Boolean, default: false },
 
-    // Notification preferences — both opt-in, max 2 types per PRD
-    notificationPrefs: {
-        dailyMealPlan: { type: Boolean, default: false },
-        weeklySummary: { type: Boolean, default: false }
-    },
+    // Throwaway account from "Try the demo"; purged after a day
+    isDemo: { type: Boolean, default: false },
 
     // Cached TDEE for quick macro target access
     tdee: { type: Number }
@@ -155,29 +153,54 @@ UserSchema.methods.getMacroTargets = function (isTrainingDay = true) {
     };
 };
 
-UserSchema.methods.matchPassword = async function (enteredPassword) {
-    return await bcrypt.compare(enteredPassword, this.password);
+/**
+ * The streak as of today. The stored count only changes when a meal is logged,
+ * so it must read as 0 once a full day has been missed.
+ */
+UserSchema.methods.getCurrentStreak = function () {
+    const { count = 0, lastLogDate } = this.streak || {};
+    const isAlive = lastLogDate && differenceInDays(new Date(), lastLogDate) <= 1;
+    return { count: isAlive ? count : 0, lastLogDate: lastLogDate || null };
 };
 
-UserSchema.pre('save', async function (next) {
-    // Important: return early. Without the return, next() advanced the save
-    // pipeline while the hook kept running and re-hashed the existing hash on
-    // every profile/onboarding save, which locked users out of their account.
-    if (!this.isModified('password') || !this.password) {
-        return next();
-    }
+/** Count today towards the streak. Logging again on the same day is a no-op. */
+UserSchema.methods.extendStreak = async function () {
+    const today = startOfDay();
+    const { count, lastLogDate } = this.getCurrentStreak();
+    if (lastLogDate && differenceInDays(today, lastLogDate) === 0) return;
 
-    const salt = await bcrypt.genSalt(10);
-    this.password = await bcrypt.hash(this.password, salt);
-    next();
+    this.streak = { count: count + 1, lastLogDate: today };
+    await this.save();
+};
+
+/** Take today back out of the streak, for when its last meal is deleted. */
+UserSchema.methods.removeTodayFromStreak = async function () {
+    const { count, lastLogDate } = this.getCurrentStreak();
+    if (!lastLogDate || differenceInDays(new Date(), lastLogDate) !== 0) return;
+
+    this.streak = count > 1
+        ? { count: count - 1, lastLogDate: startOfDayOffset(-1) }
+        : { count: 0, lastLogDate: null };
+    await this.save();
+};
+
+UserSchema.methods.matchPassword = function (enteredPassword) {
+    return bcrypt.compare(enteredPassword, this.password);
+};
+
+// Only hash a password that changed. Hashing on every save would re-hash the
+// existing hash and lock the user out.
+UserSchema.pre('save', async function () {
+    if (this.isModified('password')) {
+        this.password = await bcrypt.hash(this.password, 10);
+    }
 });
 
-// Auto-calculate TDEE on profile save
-UserSchema.pre('save', function (next) {
+// Keep the cached TDEE in step with the profile.
+UserSchema.pre('save', function () {
     if (this.isModified('profile')) {
         this.tdee = this.calculateTDEE();
     }
-    next();
 });
 
 module.exports = mongoose.model('User', UserSchema);

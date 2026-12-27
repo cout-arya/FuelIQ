@@ -38,7 +38,6 @@ describe('User model regressions', () => {
   });
 
   it('completes onboarding with a nested training schedule', async () => {
-    process.env.JWT_SECRET = 'test_secret';
     const user = await User.create({
       name: 'Onboarding User',
       email: 'onboarding@test.com',

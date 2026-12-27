@@ -6,7 +6,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'playwright-report', 'test-results']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
@@ -32,5 +32,9 @@ export default defineConfig([
       // components (e.g. `<motion.div>`) were reported as unused.
       'react/jsx-uses-vars': 'error',
     },
+  },
+  {
+    files: ['*.config.js', 'e2e/**'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 ])

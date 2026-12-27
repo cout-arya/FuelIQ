@@ -2,7 +2,6 @@ const asyncHandler = require('express-async-handler');
 const MealLog = require('../models/MealLog');
 const MealPlan = require('../models/MealPlan');
 const WeightLog = require('../models/WeightLog');
-const User = require('../models/User');
 const { formatDateKey } = require('../utils/dateHelpers');
 
 // @desc    Export all user data as JSON
@@ -11,8 +10,8 @@ const { formatDateKey } = require('../utils/dateHelpers');
 const exportJSON = asyncHandler(async (req, res) => {
     const userId = req.user._id;
 
-    const [user, mealLogs, mealPlans, weightLogs] = await Promise.all([
-        User.findById(userId).select('-password'),
+    const { user } = req;
+    const [mealLogs, mealPlans, weightLogs] = await Promise.all([
         MealLog.find({ userId }).sort({ date: -1 }),
         MealPlan.find({ userId }).sort({ date: -1 }),
         WeightLog.find({ userId }).sort({ date: -1 })
@@ -26,7 +25,7 @@ const exportJSON = asyncHandler(async (req, res) => {
             name: user.name,
             email: user.email,
             profile: user.profile,
-            streak: user.streak,
+            streak: user.getCurrentStreak(),
             tdee: user.tdee,
             memberSince: user.createdAt
         },
@@ -59,12 +58,14 @@ const exportJSON = asyncHandler(async (req, res) => {
         }))
     };
 
-    res.setHeader('Content-Type', 'application/json');
-    res.setHeader('Content-Disposition', `attachment; filename=fueliq_export_${new Date().toISOString().split('T')[0]}.json`);
+    res.setHeader('Content-Disposition', `attachment; filename=fueliq_export_${formatDateKey(new Date())}.json`);
     res.json(exportData);
 });
 
-// @desc    Export all user data as CSV
+/** Quote a CSV cell, and stop spreadsheets from running it as a formula. */
+const csvText = (value) => `"${value.replace(/^(?=[=+\-@\t\r])/, "'").replace(/"/g, '""')}"`;
+
+// @desc    Export meal logs as CSV
 // @route   GET /api/export/csv
 // @access  Private
 const exportCSV = asyncHandler(async (req, res) => {
@@ -77,12 +78,11 @@ const exportCSV = asyncHandler(async (req, res) => {
 
     mealLogs.forEach(log => {
         const date = formatDateKey(log.date);
-        const input = log.rawInput.replace(/,/g, ';').replace(/"/g, "'");
-        csv += `${date},${log.mealType},"${input}",${log.totalCalories},${log.totalProtein},${log.totalCarbs},${log.totalFats},${log.totalFibre}\n`;
+        csv += `${date},${log.mealType},${csvText(log.rawInput)},${log.totalCalories},${log.totalProtein},${log.totalCarbs},${log.totalFats},${log.totalFibre}\n`;
     });
 
     res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', `attachment; filename=fueliq_meals_${new Date().toISOString().split('T')[0]}.csv`);
+    res.setHeader('Content-Disposition', `attachment; filename=fueliq_meals_${formatDateKey(new Date())}.csv`);
     res.send(csv);
 });
 

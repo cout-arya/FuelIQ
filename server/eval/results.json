@@ -1,0 +1,879 @@
+{
+  "date": "2026-12-27",
+  "model": "gemini-3.5-flash-lite",
+  "meals": 50,
+  "scored": 50,
+  "failed": [],
+  "itemsWithSourcePct": 81.9,
+  "withRetrieval": {
+    "calorieErrorMedianPct": 20.7,
+    "calorieErrorMeanPct": 31.9,
+    "within20Pct": 50,
+    "calorieBiasPct": 15.1,
+    "proteinErrorMedianPct": 27.1
+  },
+  "withoutRetrieval": {
+    "calorieErrorMedianPct": 23.8,
+    "calorieErrorMeanPct": 38,
+    "within20Pct": 40,
+    "calorieBiasPct": 27.5,
+    "proteinErrorMedianPct": 27.8
+  },
+  "retrievalEffect": {
+    "mean": -6.1,
+    "low": -15.1,
+    "high": 2.3
+  },
+  "results": [
+    {
+      "text": "100g roti aur 200g rajma",
+      "reference": {
+        "calories": 489.7,
+        "protein": 17.9
+      },
+      "withRetrieval": {
+        "calories": 420,
+        "protein": 16.8
+      },
+      "withoutRetrieval": {
+        "calories": 479,
+        "protein": 18.7
+      },
+      "itemsWithSource": 2,
+      "items": 2
+    },
+    {
+      "text": "150g chawal with 200g masoor dal",
+      "reference": {
+        "calories": 284,
+        "protein": 8.5
+      },
+      "withRetrieval": {
+        "calories": 475,
+        "protein": 21.3
+      },
+      "withoutRetrieval": {
+        "calories": 425,
+        "protein": 22
+      },
+      "itemsWithSource": 2,
+      "items": 2
+    },
+    {
+      "text": "120g aloo ka paratha",
+      "reference": {
+        "calories": 246,
+        "protein": 4.4
+      },
+      "withRetrieval": {
+        "calories": 280,
+        "protein": 5
+      },
+      "withoutRetrieval": {
+        "calories": 305,
+        "protein": 6.2
+      },
+      "itemsWithSource": 1,
+      "items": 1
+    },
+    {
+      "text": "200g chole aur 150g chawal",
+      "reference": {
+        "calories": 502.6,
+        "protein": 16.1
+      },
+      "withRetrieval": {
+        "calories": 435,
+        "protein": 14
+      },
+      "withoutRetrieval": {
+        "calories": 493,
+        "protein": 16.3
+      },
+      "itemsWithSource": 2,
+      "items": 2
+    },
+    {
+      "text": "3 idli (120g) aur 200g sambar",
+      "reference": {
+        "calories": 358.8,
+        "protein": 12.3
+      },
+      "withRetrieval": {
+        "calories": 295,
+        "protein": 12
+      },
+      "withoutRetrieval": {
+        "calories": 290,
+        "protein": 9
+      },
+      "itemsWithSource": 2,
+      "items": 2
+    },
+    {
+      "text": "180g masala dosa with 150g sambar",
+      "reference": {
+        "calories": 441.6,
+        "protein": 11
+      },
+      "withRetrieval": {
+        "calories": 298,
+        "protein": 9
+      },
+      "withoutRetrieval": {
+        "calories": 390,
+        "protein": 9.6
+      },
+      "itemsWithSource": 2,
+      "items": 2
+    },
+    {
+      "text": "250g vegetable biryani aur 100g kheere ka raita",
+      "reference": {
+        "calories": 495.6,
+        "protein": 12
+      },
+      "withRetrieval": {
+        "calories": 400,
+        "protein": 8.5
+      },
+      "withoutRetrieval": {
+        "calories": 440,
+        "protein": 11
+      },
+      "itemsWithSource": 1,
+      "items": 2
+    },
+    {
+      "text": "300g mutton biryani",
+      "reference": {
+        "calories": 572.4,
+        "protein": 22.2
+      },
+      "withRetrieval": {
+        "calories": 650,
+        "protein": 28
+      },
+      "withoutRetrieval": {
+        "calories": 540,
+        "protein": 24
+      },
+      "itemsWithSource": 1,
+      "items": 1
+    },
+    {
+      "text": "200g palak paneer with 80g chapati",
+      "reference": {
+        "calories": 317.2,
+        "protein": 12.7
+      },
+      "withRetrieval": {
+        "calories": 493,
+        "protein": 20.7
+      },
+      "withoutRetrieval": {
+        "calories": 550,
+        "protein": 19
+      },
+      "itemsWithSource": 2,
+      "items": 2
+    },
+    {
+      "text": "150g matar paneer aur 100g roti",
+      "reference": {
+        "calories": 404.5,
+        "protein": 15.8
+      },
+      "withRetrieval": {
+        "calories": 470,
+        "protein": 19.8
+      },
+      "withoutRetrieval": {
+        "calories": 535,
+        "protein": 17.5
+      },
+      "itemsWithSource": 2,
+      "items": 2
+    },
+    {
+      "text": "200g shahi paneer with 150g jeera pulao",
+      "reference": {
+        "calories": 515.8,
+        "protein": 14
+      },
+      "withRetrieval": {
+        "calories": 630,
+        "protein": 18.5
+      },
+      "withoutRetrieval": {
+        "calories": 735,
+        "protein": 18
+      },
+      "itemsWithSource": 2,
+      "items": 2
+    },
+    {
+      "text": "250g chicken curry aur 200g chawal",
+      "reference": {
+        "calories": 557.4,
+        "protein": 34.7
+      },
+      "withRetrieval": {
+        "calories": 600.6,
+        "protein": 41.1
+      },
+      "withoutRetrieval": {
+        "calories": 635,
+        "protein": 37
+      },
+      "itemsWithSource": 2,
+      "items": 2
+    },
+    {
+      "text": "200g butter chicken with 100g roti",
+      "reference": {
+        "calories": 476.3,
+        "protein": 27.7
+      },
+      "withRetrieval": {
+        "calories": 550,
+        "protein": 30.8
+      },
+      "withoutRetrieval": {
+        "calories": 584,
+        "protein": 26
+      },
+      "itemsWithSource": 2,
+      "items": 2
+    },
+    {
+      "text": "200g tandoori chicken",
+      "reference": {
+        "calories": 290.4,
+        "protein": 32.6
+      },
+      "withRetrieval": {
+        "calories": 260,
+        "protein": 30
+      },
+      "withoutRetrieval": {
+        "calories": 316,
+        "protein": 44
+      },
+      "itemsWithSource": 1,
+      "items": 1
+    },
+    {
+      "text": "200g machli curry with 150g rice",
+      "reference": {
+        "calories": 398,
+        "protein": 21.5
+      },
+      "withRetrieval": {
+        "calories": 441.7,
+        "protein": 32.6
+      },
+      "withoutRetrieval": {
+        "calories": 435,
+        "protein": 22
+      },
+      "itemsWithSource": 2,
+      "items": 2
+    },
+    {
+      "text": "200g anda curry aur 80g roti",
+      "reference": {
+        "calories": 396.8,
+        "protein": 15.5
+      },
+      "withRetrieval": {
+        "calories": 410,
+        "protein": 18.7
+      },
+      "withoutRetrieval": {
+        "calories": 496,
+        "protein": 20
+      },
+      "itemsWithSource": 2,
+      "items": 2
+    },
+    {
+      "text": "150g keema matar with 100g chapati",
+      "reference": {
+        "calories": 401.8,
+        "protein": 18.5
+      },
+      "withRetrieval": {
+        "calories": 440,
+        "protein": 19.8
+      },
+      "withoutRetrieval": {
+        "calories": 612,
+        "protein": 27
+      },
+      "itemsWithSource": 1,
+      "items": 2
+    },
+    {
+      "text": "200g dal makhani aur 150g chawal",
+      "reference": {
+        "calories": 323.8,
+        "protein": 10.5
+      },
+      "withRetrieval": {
+        "calories": 515,
+        "protein": 16
+      },
+      "withoutRetrieval": {
+        "calories": 485,
+        "protein": 14
+      },
+      "itemsWithSource": 2,
+      "items": 2
+    },
+    {
+      "text": "250g moong dal ki khichdi",
+      "reference": {
+        "calories": 142.5,
+        "protein": 4.3
+      },
+      "withRetrieval": {
+        "calories": 210,
+        "protein": 6
+      },
+      "withoutRetrieval": {
+        "calories": 265,
+        "protein": 8.5
+      },
+      "itemsWithSource": 1,
+      "items": 1
+    },
+    {
+      "text": "200g sabudana khichdi",
+      "reference": {
+        "calories": 374.4,
+        "protein": 5.4
+      },
+      "withRetrieval": {
+        "calories": 300,
+        "protein": 4
+      },
+      "withoutRetrieval": {
+        "calories": 380,
+        "protein": 4.5
+      },
+      "itemsWithSource": 1,
+      "items": 1
+    },
+    {
+      "text": "150g poha",
+      "reference": {
+        "calories": 441.8,
+        "protein": 9.2
+      },
+      "withRetrieval": {
+        "calories": 250,
+        "protein": 5
+      },
+      "withoutRetrieval": {
+        "calories": 270,
+        "protein": 5.1
+      },
+      "itemsWithSource": 1,
+      "items": 1
+    },
+    {
+      "text": "200g suji ka upma",
+      "reference": {
+        "calories": 295.8,
+        "protein": 6.6
+      },
+      "withRetrieval": {
+        "calories": 250,
+        "protein": 5.2
+      },
+      "withoutRetrieval": {
+        "calories": 250,
+        "protein": 5
+      },
+      "itemsWithSource": 0,
+      "items": 1
+    },
+    {
+      "text": "150g besan ka chilla",
+      "reference": {
+        "calories": 203.9,
+        "protein": 11.7
+      },
+      "withRetrieval": {
+        "calories": 240,
+        "protein": 10
+      },
+      "withoutRetrieval": {
+        "calories": 315,
+        "protein": 13.5
+      },
+      "itemsWithSource": 1,
+      "items": 1
+    },
+    {
+      "text": "100g methi thepla aur 100g pyaaz ka raita",
+      "reference": {
+        "calories": 417.8,
+        "protein": 13.9
+      },
+      "withRetrieval": {
+        "calories": 327,
+        "protein": 10
+      },
+      "withoutRetrieval": {
+        "calories": 325,
+        "protein": 9.8
+      },
+      "itemsWithSource": 0,
+      "items": 2
+    },
+    {
+      "text": "200g sarson ka saag with 120g makki ki roti",
+      "reference": {
+        "calories": 492.4,
+        "protein": 10.2
+      },
+      "withRetrieval": {
+        "calories": 613,
+        "protein": 18
+      },
+      "withoutRetrieval": {
+        "calories": 600,
+        "protein": 13.5
+      },
+      "itemsWithSource": 2,
+      "items": 2
+    },
+    {
+      "text": "200g dahi chawal",
+      "reference": {
+        "calories": 391.4,
+        "protein": 11.6
+      },
+      "withRetrieval": {
+        "calories": 230,
+        "protein": 6
+      },
+      "withoutRetrieval": {
+        "calories": 240,
+        "protein": 6.2
+      },
+      "itemsWithSource": 1,
+      "items": 1
+    },
+    {
+      "text": "150g aloo gobhi aur 100g roti",
+      "reference": {
+        "calories": 361.6,
+        "protein": 8.8
+      },
+      "withRetrieval": {
+        "calories": 343,
+        "protein": 8.8
+      },
+      "withoutRetrieval": {
+        "calories": 429,
+        "protein": 11.5
+      },
+      "itemsWithSource": 1,
+      "items": 2
+    },
+    {
+      "text": "200g aloo matar ki sabzi with 100g chapati",
+      "reference": {
+        "calories": 404.1,
+        "protein": 12.9
+      },
+      "withRetrieval": {
+        "calories": 380,
+        "protein": 9.8
+      },
+      "withoutRetrieval": {
+        "calories": 482,
+        "protein": 13
+      },
+      "itemsWithSource": 1,
+      "items": 2
+    },
+    {
+      "text": "150g bhindi ki sabzi, 100g roti aur 200g moong dal",
+      "reference": {
+        "calories": 468.5,
+        "protein": 14
+      },
+      "withRetrieval": {
+        "calories": 535,
+        "protein": 19.3
+      },
+      "withoutRetrieval": {
+        "calories": 576,
+        "protein": 18.7
+      },
+      "itemsWithSource": 3,
+      "items": 3
+    },
+    {
+      "text": "200g kheer",
+      "reference": {
+        "calories": 150,
+        "protein": 4.6
+      },
+      "withRetrieval": {
+        "calories": 267,
+        "protein": 7
+      },
+      "withoutRetrieval": {
+        "calories": 280,
+        "protein": 6
+      },
+      "itemsWithSource": 1,
+      "items": 1
+    },
+    {
+      "text": "100g suji ka halwa",
+      "reference": {
+        "calories": 225.7,
+        "protein": 2.2
+      },
+      "withRetrieval": {
+        "calories": 250,
+        "protein": 3
+      },
+      "withoutRetrieval": {
+        "calories": 350,
+        "protein": 4
+      },
+      "itemsWithSource": 1,
+      "items": 1
+    },
+    {
+      "text": "100g gajar ka halwa",
+      "reference": {
+        "calories": 172.6,
+        "protein": 3.1
+      },
+      "withRetrieval": {
+        "calories": 280,
+        "protein": 5
+      },
+      "withoutRetrieval": {
+        "calories": 205,
+        "protein": 3.2
+      },
+      "itemsWithSource": 1,
+      "items": 1
+    },
+    {
+      "text": "80g moong dal halwa",
+      "reference": {
+        "calories": 279.8,
+        "protein": 6.7
+      },
+      "withRetrieval": {
+        "calories": 240,
+        "protein": 4.8
+      },
+      "withoutRetrieval": {
+        "calories": 320,
+        "protein": 5
+      },
+      "itemsWithSource": 1,
+      "items": 1
+    },
+    {
+      "text": "120g paneer paratha aur 100g dahi raita kheera",
+      "reference": {
+        "calories": 374.7,
+        "protein": 13.6
+      },
+      "withRetrieval": {
+        "calories": 350,
+        "protein": 11.5
+      },
+      "withoutRetrieval": {
+        "calories": 375,
+        "protein": 15
+      },
+      "itemsWithSource": 2,
+      "items": 2
+    },
+    {
+      "text": "120g gobhi ka paratha",
+      "reference": {
+        "calories": 213.7,
+        "protein": 4.4
+      },
+      "withRetrieval": {
+        "calories": 290,
+        "protein": 6.5
+      },
+      "withoutRetrieval": {
+        "calories": 290,
+        "protein": 6.5
+      },
+      "itemsWithSource": 0,
+      "items": 1
+    },
+    {
+      "text": "100g plain paratha with 150g aloo matar",
+      "reference": {
+        "calories": 449.7,
+        "protein": 10.4
+      },
+      "withRetrieval": {
+        "calories": 700,
+        "protein": 15
+      },
+      "withoutRetrieval": {
+        "calories": 455,
+        "protein": 9.7
+      },
+      "itemsWithSource": 2,
+      "items": 2
+    },
+    {
+      "text": "200g matar pulao aur 100g pyaaz raita",
+      "reference": {
+        "calories": 289.4,
+        "protein": 12.7
+      },
+      "withRetrieval": {
+        "calories": 387,
+        "protein": 10.3
+      },
+      "withoutRetrieval": {
+        "calories": 385,
+        "protein": 10
+      },
+      "itemsWithSource": 0,
+      "items": 2
+    },
+    {
+      "text": "300g chicken pulao",
+      "reference": {
+        "calories": 324.6,
+        "protein": 18.3
+      },
+      "withRetrieval": {
+        "calories": 400,
+        "protein": 22
+      },
+      "withoutRetrieval": {
+        "calories": 480,
+        "protein": 21
+      },
+      "itemsWithSource": 1,
+      "items": 1
+    },
+    {
+      "text": "200g chicken korma with 100g roti",
+      "reference": {
+        "calories": 498.3,
+        "protein": 25.5
+      },
+      "withRetrieval": {
+        "calories": 960,
+        "protein": 53.8
+      },
+      "withoutRetrieval": {
+        "calories": 616,
+        "protein": 33
+      },
+      "itemsWithSource": 2,
+      "items": 2
+    },
+    {
+      "text": "200g mutton korma aur 150g chawal",
+      "reference": {
+        "calories": 407,
+        "protein": 18.1
+      },
+      "withRetrieval": {
+        "calories": 675,
+        "protein": 28
+      },
+      "withoutRetrieval": {
+        "calories": 685,
+        "protein": 32
+      },
+      "itemsWithSource": 1,
+      "items": 2
+    },
+    {
+      "text": "200g kadhai paneer with 100g chapati",
+      "reference": {
+        "calories": 418.3,
+        "protein": 14.5
+      },
+      "withRetrieval": {
+        "calories": 510,
+        "protein": 17.8
+      },
+      "withoutRetrieval": {
+        "calories": 677,
+        "protein": 23
+      },
+      "itemsWithSource": 1,
+      "items": 2
+    },
+    {
+      "text": "200g chana dal, 150g chawal aur 100g aloo gobhi",
+      "reference": {
+        "calories": 481.4,
+        "protein": 14.2
+      },
+      "withRetrieval": {
+        "calories": 495,
+        "protein": 16.5
+      },
+      "withoutRetrieval": {
+        "calories": 1023,
+        "protein": 46.5
+      },
+      "itemsWithSource": 2,
+      "items": 3
+    },
+    {
+      "text": "200g kale chane ki curry with 80g roti",
+      "reference": {
+        "calories": 443.2,
+        "protein": 16.1
+      },
+      "withRetrieval": {
+        "calories": 360,
+        "protein": 14.7
+      },
+      "withoutRetrieval": {
+        "calories": 458,
+        "protein": 18
+      },
+      "itemsWithSource": 2,
+      "items": 2
+    },
+    {
+      "text": "150g uttapam aur 150g sambar",
+      "reference": {
+        "calories": 529.4,
+        "protein": 14.4
+      },
+      "withRetrieval": {
+        "calories": 258,
+        "protein": 9
+      },
+      "withoutRetrieval": {
+        "calories": 330,
+        "protein": 10.5
+      },
+      "itemsWithSource": 2,
+      "items": 2
+    },
+    {
+      "text": "300g meethi lassi",
+      "reference": {
+        "calories": 107.1,
+        "protein": 3.9
+      },
+      "withRetrieval": {
+        "calories": 255,
+        "protein": 7.5
+      },
+      "withoutRetrieval": {
+        "calories": 285,
+        "protein": 7.5
+      },
+      "itemsWithSource": 1,
+      "items": 1
+    },
+    {
+      "text": "150g rava dhokla",
+      "reference": {
+        "calories": 292.4,
+        "protein": 8.1
+      },
+      "withRetrieval": {
+        "calories": 240,
+        "protein": 6
+      },
+      "withoutRetrieval": {
+        "calories": 240,
+        "protein": 6
+      },
+      "itemsWithSource": 0,
+      "items": 1
+    },
+    {
+      "text": "150g moong dal dosa pesarattu",
+      "reference": {
+        "calories": 429,
+        "protein": 18.5
+      },
+      "withRetrieval": {
+        "calories": 210,
+        "protein": 7
+      },
+      "withoutRetrieval": {
+        "calories": 255,
+        "protein": 10.5
+      },
+      "itemsWithSource": 1,
+      "items": 1
+    },
+    {
+      "text": "300g dal dhokli",
+      "reference": {
+        "calories": 206.1,
+        "protein": 9
+      },
+      "withRetrieval": {
+        "calories": 350,
+        "protein": 12
+      },
+      "withoutRetrieval": {
+        "calories": 375,
+        "protein": 11
+      },
+      "itemsWithSource": 1,
+      "items": 1
+    },
+    {
+      "text": "100g mooli ka paratha with 100g kheera raita",
+      "reference": {
+        "calories": 242.6,
+        "protein": 7.3
+      },
+      "withRetrieval": {
+        "calories": 295,
+        "protein": 7
+      },
+      "withoutRetrieval": {
+        "calories": 275,
+        "protein": 7.7
+      },
+      "itemsWithSource": 1,
+      "items": 2
+    },
+    {
+      "text": "200g sabut urad dal with 120g roti",
+      "reference": {
+        "calories": 350.4,
+        "protein": 11.5
+      },
+      "withRetrieval": {
+        "calories": 580,
+        "protein": 27
+      },
+      "withoutRetrieval": {
+        "calories": 1002,
+        "protein": 57.6
+      },
+      "itemsWithSource": 2,
+      "items": 2
+    }
+  ]
+}
