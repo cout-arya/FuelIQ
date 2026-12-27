@@ -6,9 +6,11 @@ const { searchDishes, findDishById, toPublicDish } = require('../utils/dishSearc
 const { startOfDay, addDays, formatDateKey, currentHourIST } = require('../utils/dateHelpers');
 const { sumLogTotals } = require('../utils/macros');
 const httpError = require('../utils/httpError');
+const { describeError } = require('../middleware/errorHandler');
 
 const MEAL_TYPES = MealLog.schema.path('mealType').enumValues;
 const MAX_INPUT_LENGTH = 500;
+const NDJSON = 'application/x-ndjson';
 
 /** Infer the meal from the user's local (IST) time. */
 const inferMealType = () => {
@@ -19,7 +21,31 @@ const inferMealType = () => {
     return 'dinner';
 };
 
-// @desc    Parse natural language food input & log meal
+/** Analyse, save and count a meal. Returns the response body. */
+const createMealLog = async (user, text, mealType, onProgress) => {
+    const parsedItems = await analyzeMeal(text, onProgress);
+
+    const mealLog = await MealLog.create({
+        userId: user._id,
+        date: startOfDay(),
+        mealType: mealType || inferMealType(),
+        rawInput: text,
+        parsedItems,
+    });
+
+    await user.extendStreak();
+    await clearUserCache(user._id);
+
+    return {
+        mealLog,
+        // Foods we have no verified data for, so the client can say so.
+        estimatedItems: parsedItems.filter((item) => !item.ragSourceId).map((item) => item.foodName),
+    };
+};
+
+// @desc    Parse natural language food input & log meal. With
+//          `Accept: application/x-ndjson` it streams one JSON line per stage,
+//          ending in {stage: 'done', ...} or {stage: 'error', status, message}.
 // @route   POST /api/nutrition/log
 // @access  Private
 const logMeal = asyncHandler(async (req, res) => {
@@ -32,24 +58,22 @@ const logMeal = asyncHandler(async (req, res) => {
     }
     if (mealType && !MEAL_TYPES.includes(mealType)) throw httpError(400, 'Invalid meal type');
 
-    const parsedItems = await analyzeMeal(text.trim());
+    if (!req.headers.accept?.includes(NDJSON)) {
+        return res.status(201).json(await createMealLog(req.user, text.trim(), mealType));
+    }
 
-    const mealLog = await MealLog.create({
-        userId: req.user._id,
-        date: startOfDay(),
-        mealType: mealType || inferMealType(),
-        rawInput: text.trim(),
-        parsedItems,
-    });
+    // `no-transform` and X-Accel-Buffering stop gzip and nginx from holding
+    // the lines back until the end, which would defeat the point.
+    res.set({ 'Content-Type': NDJSON, 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no' });
+    const send = (event) => res.write(`${JSON.stringify(event)}\n`);
 
-    await req.user.extendStreak();
-    await clearUserCache(req.user._id);
-
-    res.status(201).json({
-        mealLog,
-        // Foods we have no verified data for, so the client can say so.
-        estimatedItems: parsedItems.filter((item) => !item.ragSourceId).map((item) => item.foodName),
-    });
+    // The 200 is already sent once streaming starts, so failures travel in-band.
+    try {
+        send({ stage: 'done', ...(await createMealLog(req.user, text.trim(), mealType, send)) });
+    } catch (error) {
+        send({ stage: 'error', ...describeError(error, req) });
+    }
+    res.end();
 });
 
 // @desc    Get meal logs, totals and targets for a day (defaults to today, IST)

@@ -1,8 +1,5 @@
 const asyncHandler = require('express-async-handler');
-const User = require('../models/User');
-const MealLog = require('../models/MealLog');
-const MealPlan = require('../models/MealPlan');
-const WeightLog = require('../models/WeightLog');
+const { deleteUsers } = require('../services/accountService');
 const { clearUserCache } = require('../utils/cacheHelpers');
 const toUserResponse = require('../utils/userResponse');
 const httpError = require('../utils/httpError');
@@ -78,16 +75,8 @@ const completeOnboarding = asyncHandler(async (req, res) => {
 // @route   DELETE /api/users/account
 // @access  Private
 const deleteAccount = asyncHandler(async (req, res) => {
-    const userId = req.user._id;
-
-    await Promise.all([
-        MealLog.deleteMany({ userId }),
-        MealPlan.deleteMany({ userId }),
-        WeightLog.deleteMany({ userId }),
-    ]);
-    // Last, so a failure above leaves an account that can retry the deletion.
-    await User.findByIdAndDelete(userId);
-    await clearUserCache(userId);
+    await deleteUsers([req.user._id]);
+    await clearUserCache(req.user._id);
 
     res.json({ message: 'Account and all data permanently deleted' });
 });

@@ -1,6 +1,7 @@
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import { motion } from 'framer-motion';
+import DemoButton from '../components/DemoButton';
 import { IoFlame, IoNutrition, IoSpeedometer, IoShield, IoChevronForward, IoCheckmarkCircle, IoChatbubblesOutline, IoHardwareChipOutline, IoFastFoodOutline, IoLaptopOutline, IoStarOutline } from 'react-icons/io5';
 
 const fadeUpVariant = {
@@ -22,7 +23,7 @@ const LandingPage = () => {
         {
             icon: <IoNutrition size={32} className="text-primary" />,
             title: 'Indian Food RAG Engine',
-            desc: 'Curated Indian food knowledge with ICMR/NIN source data. No more 4 conflicting entries for aloo paratha.',
+            desc: 'Curated Indian food data, compiled with ICMR/NIN tables as the reference. No more 4 conflicting entries for aloo paratha.',
             color: 'from-primary/20 to-primary/0'
         },
         {
@@ -102,7 +103,7 @@ const LandingPage = () => {
                 >
                     <motion.div variants={fadeUpVariant} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-3/70 backdrop-blur-md border border-white/5 mb-8">
                         <span className="flex h-2 w-2 rounded-full bg-primary animate-pulse"></span>
-                        <span className="text-xs font-medium text-text-secondary">v1.0 Now Live • AI Powered</span>
+                        <span className="text-xs font-medium text-text-secondary">AI Powered • Built for Indian food</span>
                     </motion.div>
 
                     <motion.h1 variants={fadeUpVariant} className="text-5xl sm:text-6xl lg:text-8xl font-black leading-[0.95] mb-8 text-white tracking-tighter">
@@ -114,7 +115,7 @@ const LandingPage = () => {
                     </motion.h1>
 
                     <motion.p variants={fadeUpVariant} className="text-lg sm:text-xl text-text-secondary leading-relaxed mb-12 max-w-2xl mx-auto lg:mx-0">
-                        India's first culturally-aware AI nutrition coach that understands dal tadka, dhaba portions, and Navratri fasting. No salmon-and-quinoa meal plans.
+                        An AI nutrition coach that understands dal tadka, dhaba portions, and sabudana khichdi on a vrat day. No salmon-and-quinoa meal plans.
                     </motion.p>
 
                     <motion.div variants={fadeUpVariant} className="flex flex-col sm:flex-row items-center gap-4 justify-center lg:justify-start">
@@ -122,9 +123,7 @@ const LandingPage = () => {
                             Start Tracking Free
                             <IoChevronForward className="transition-transform group-hover:translate-x-1" size={20} />
                         </Link>
-                        <Link to="/login" className="flex items-center justify-center px-10 py-4 bg-surface-3/60 backdrop-blur-md hover:bg-surface-4 text-text-primary font-semibold text-lg rounded-xl transition-all border border-white/8 w-full sm:w-auto">
-                            Sign In
-                        </Link>
+                        <DemoButton className="px-10 py-4 bg-surface-3/60 backdrop-blur-md hover:bg-surface-4 text-text-primary font-semibold text-lg rounded-xl border border-white/8 w-full sm:w-auto" />
                     </motion.div>
 
                     <motion.div variants={fadeUpVariant} className="mt-10 flex items-center justify-center lg:justify-start gap-6 text-sm text-text-muted font-medium">
@@ -138,7 +137,7 @@ const LandingPage = () => {
                         </div>
                         <div className="flex items-center gap-1.5">
                             <IoCheckmarkCircle className="text-accent" size={18} />
-                            <span>ICMR Verified Data</span>
+                            <span>Curated Indian food data</span>
                         </div>
                     </motion.div>
                 </motion.div>
@@ -310,7 +309,7 @@ const LandingPage = () => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                     {[
                         { step: '01', title: 'Open & Type', desc: 'Type your meal in Hinglish — "2 roti, dal, raita"', icon: <IoLaptopOutline size={36} className="text-primary" /> },
-                        { step: '02', title: 'AI Parses', desc: 'Our RAG engine finds the exact ICMR-verified nutrition data', icon: <IoHardwareChipOutline size={36} className="text-accent" /> },
+                        { step: '02', title: 'AI Parses', desc: 'Our RAG engine looks each food up in a curated Indian food database', icon: <IoHardwareChipOutline size={36} className="text-accent" /> },
                         { step: '03', title: 'Track & Win', desc: 'See your macros instantly. Get AI insights to hit your goals', icon: <IoStarOutline size={36} className="text-amber-400" /> },
                     ].map((item, i) => (
                         <motion.div
@@ -351,7 +350,7 @@ const LandingPage = () => {
                             Stop fighting with<br />your tracker.
                         </motion.h2>
                         <p className="text-lg text-text-secondary max-w-2xl mx-auto mb-12 relative z-10">
-                            Other apps have 14 million foods, yet <span className="text-white font-semibold">"homemade aloo paratha"</span> returns conflicting entries ranging from 150 to 400 calories. FuelIQ uses accurate, ICMR-verified data.
+                            Other apps have 14 million foods, yet <span className="text-white font-semibold">"homemade aloo paratha"</span> returns conflicting entries ranging from 150 to 400 calories. FuelIQ keeps one curated entry per dish.
                         </p>
 
                         <Link to="/register" className="inline-flex items-center justify-center gap-2 px-12 py-4 bg-white text-surface font-bold text-lg rounded-xl transition-all hover:scale-105 hover:shadow-[0_0_40px_rgba(255,255,255,0.15)] relative z-10 group">

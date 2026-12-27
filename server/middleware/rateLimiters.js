@@ -17,12 +17,20 @@ const authLimiter = createLimiter({
     message: { message: 'Too many attempts. Please try again in 15 minutes.' },
 });
 
+/** Each demo visit writes an account and a week of logs. */
+const demoLimiter = createLimiter({
+    windowMs: 60 * MINUTE_MS,
+    limit: 10,
+    message: { message: 'Too many demo accounts from this network. Please try again later.' },
+});
+
 /** Every AI request costs money, so cap them per user. Must run after `protect`. */
 const aiLimiter = createLimiter({
     windowMs: MINUTE_MS,
     limit: 15,
-    keyGenerator: (req) => String(req.user._id),
+    // Demo accounts are free to create, so they all share one allowance.
+    keyGenerator: (req) => (req.user.isDemo ? 'demo' : String(req.user._id)),
     message: { message: 'You are going a little fast. Please wait a minute and try again.' },
 });
 
-module.exports = { authLimiter, aiLimiter };
+module.exports = { authLimiter, aiLimiter, demoLimiter };

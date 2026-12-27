@@ -53,6 +53,9 @@ const UserSchema = new mongoose.Schema({
     // Onboarding state
     onboardingComplete: { type: Boolean, default: false },
 
+    // Throwaway account from "Try the demo"; purged after a day
+    isDemo: { type: Boolean, default: false },
+
     // Cached TDEE for quick macro target access
     tdee: { type: Number }
 }, { timestamps: true });

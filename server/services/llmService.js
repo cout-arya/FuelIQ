@@ -76,7 +76,8 @@ const generateJSON = async (systemPrompt, userPrompt) => {
             if (parsed !== null) return parsed;
             console.warn(`[AI] ${name} returned no usable JSON`);
         } catch (error) {
-            console.warn(`[AI] ${name} failed: ${error.message}`);
+            // Quota errors carry a page of JSON; the start says what went wrong.
+            console.warn(`[AI] ${name} failed: ${error.message.slice(0, 200)}`);
         }
     }
     return null;

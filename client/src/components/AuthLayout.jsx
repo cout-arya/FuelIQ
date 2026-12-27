@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { IoFlame, IoHardwareChipOutline } from 'react-icons/io5';
+import DemoButton from './DemoButton';
 import loginHero from '../assets/login_hero.png';
 
 const fadeUp = (delay) => ({
@@ -75,6 +76,8 @@ const AuthLayout = ({ active, title, subtitle, tagline, heroCard, onSubmit, subm
                     ) : submitLabel}
                 </button>
             </motion.form>
+
+            <DemoButton className="w-full mt-3 py-3.5 bg-surface-2 hover:bg-surface-3 text-text-secondary text-sm font-medium rounded-xl border border-white/5" />
 
             <motion.p {...fadeUp(0.4)} className="text-center text-xs text-text-muted mt-12 leading-relaxed max-w-xs mx-auto">
                 {tagline}

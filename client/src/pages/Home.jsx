@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import FoodInput from '../components/FoodInput';
 import FoodLogEntry from '../components/FoodLogEntry';
 import MacroRing from '../components/MacroRing';
-import { AI_REQUEST } from '../constants';
+import { logMeal } from '../utils/logMeal';
 import { errorMessage } from '../utils/errorMessage';
 import { IoFlame, IoHelpCircleOutline, IoSparkles, IoRestaurantOutline } from 'react-icons/io5';
 
@@ -14,7 +14,7 @@ const Home = () => {
     const [logs, setLogs] = useState([]);
     const [dailyTotals, setDailyTotals] = useState({ calories: 0, protein: 0, carbs: 0, fats: 0 });
     const [targets, setTargets] = useState(null);
-    const [isLogging, setIsLogging] = useState(false);
+    const [progress, setProgress] = useState(null); // current stage while logging
     const [loadingLogs, setLoadingLogs] = useState(true);
     const [streak, setStreak] = useState(user?.streak?.count || 0);
     const [deletingId, setDeletingId] = useState(null);
@@ -38,9 +38,9 @@ const Home = () => {
     };
 
     const handleLogMeal = async (text) => {
-        setIsLogging(true);
+        setProgress({ stage: 'parsing' });
         try {
-            const { data } = await axios.post('/nutrition/log', { text }, AI_REQUEST);
+            const data = await logMeal(text, setProgress);
             toast.success('Meal logged!', { icon: <IoFlame className="text-primary" /> });
             fetchLogs(); // Refresh
 
@@ -55,7 +55,7 @@ const Home = () => {
             toast.error(errorMessage(err, 'Failed to log meal'));
             return false;
         } finally {
-            setIsLogging(false);
+            setProgress(null);
         }
     };
 
@@ -99,7 +99,7 @@ const Home = () => {
 
             {/* Food Input — THE primary element per PRD */}
             <div className="mb-6">
-                <FoodInput onSubmit={handleLogMeal} isLoading={isLogging} />
+                <FoodInput onSubmit={handleLogMeal} progress={progress} />
             </div>
 
             {/* Macro Progress Rings */}

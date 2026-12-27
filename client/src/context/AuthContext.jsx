@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import AuthContext from './authStore';
+import { COLD_START_REQUEST } from '../constants';
 
 // Read the persisted session once, when the provider is created, so there is
 // no "render nothing, then flip a loading flag" pass.
@@ -43,31 +44,35 @@ export const AuthProvider = ({ children }) => {
         return () => axios.interceptors.response.eject(interceptor);
     }, [logout]);
 
-    const login = async (email, password) => {
-        const { data } = await axios.post('/auth/login', { email, password });
-        localStorage.setItem('fueliq_user', JSON.stringify(data));
-        axios.defaults.headers.common['Authorization'] = `Bearer ${data.token}`;
-        setUser(data);
-        return data;
-    };
-
-    const register = async (name, email, password) => {
-        const { data } = await axios.post('/auth/register', { name, email, password });
-
-        // Register responds with { token, user: {...} }, while login responds
-        // with a flat user object. Normalise here so the rest of the app can
-        // always read user.name / user.onboardingComplete.
-        const userData = {
-            ...(data.user || {}),
-            _id: data.user?.id,
-            token: data.token,
-            onboardingComplete: data.user?.onboardingComplete ?? false,
-        };
-
+    const startSession = (userData) => {
         localStorage.setItem('fueliq_user', JSON.stringify(userData));
         axios.defaults.headers.common['Authorization'] = `Bearer ${userData.token}`;
         setUser(userData);
         return userData;
+    };
+
+    const login = async (email, password) => {
+        const { data } = await axios.post('/auth/login', { email, password }, COLD_START_REQUEST);
+        return startSession(data);
+    };
+
+    const startDemo = async () => {
+        const { data } = await axios.post('/auth/demo', {}, COLD_START_REQUEST);
+        return startSession(data);
+    };
+
+    const register = async (name, email, password) => {
+        const { data } = await axios.post('/auth/register', { name, email, password }, COLD_START_REQUEST);
+
+        // Register responds with { token, user: {...} }, while login responds
+        // with a flat user object. Normalise here so the rest of the app can
+        // always read user.name / user.onboardingComplete.
+        return startSession({
+            ...(data.user || {}),
+            _id: data.user?.id,
+            token: data.token,
+            onboardingComplete: data.user?.onboardingComplete ?? false,
+        });
     };
 
     const updateUser = (userData) => {
@@ -79,7 +84,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     return (
-        <AuthContext.Provider value={{ user, login, register, logout, updateUser }}>
+        <AuthContext.Provider value={{ user, login, startDemo, register, logout, updateUser }}>
             {children}
         </AuthContext.Provider>
     );

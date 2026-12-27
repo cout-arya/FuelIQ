@@ -93,6 +93,22 @@ const findSource = async (foodName) => {
     return matches.find((match) => mentionsFood(match.text, foodName)) || null;
 };
 
+/** Ask the LLM for macros, grounded in `sources`. One entry per item, null when missing. */
+const estimateMacros = async (items, sources) => {
+    const contexts = [...new Set(sources.filter(Boolean).map((source) => source.text))];
+    const request = items
+        .map((item) => {
+            const grams = item.quantityGrams ? `, ~${item.quantityGrams}g` : '';
+            return `${item.quantity} ${item.foodName} (${item.portionTier} portion${grams})`;
+        })
+        .join('; ');
+    const reply = await generateJSON(buildMacroPrompt(contexts), `Calculate macros for: ${request}`);
+
+    // Positions only line up when the model answered for every item.
+    const isAligned = Array.isArray(reply) && reply.length === items.length;
+    return items.map((_, index) => (isAligned ? readMacros(reply[index]) : null));
+};
+
 const readMacros = (entry) => {
     const calories = toAmount(entry?.calories);
     if (calories === null) return null;
@@ -124,29 +140,24 @@ const macrosFromKnowledgeBase = (item) => {
  * parse → retrieve verified data per item → calculate macros from that data.
  * Throws instead of returning zeros when an item cannot be estimated: a
  * silent 0 kcal entry corrupts the user's day.
+ *
+ * `onProgress` hears about each stage as it starts, so the UI can show it.
  */
-const analyzeMeal = async (text) => {
+const analyzeMeal = async (text, onProgress = () => {}) => {
+    onProgress({ stage: 'parsing' });
     const items = await parseFoodText(text);
     if (items.length === 0) {
         throw httpError(422, "We couldn't find any food in that. Try something like \"2 roti with dal\".");
     }
 
+    onProgress({ stage: 'retrieving', foods: items.map((item) => item.foodName) });
     const sources = await Promise.all(items.map((item) => findSource(item.foodName)));
-    const contexts = [...new Set(sources.filter(Boolean).map((source) => source.text))];
 
-    const request = items
-        .map((item) => {
-            const grams = item.quantityGrams ? `, ~${item.quantityGrams}g` : '';
-            return `${item.quantity} ${item.foodName} (${item.portionTier} portion${grams})`;
-        })
-        .join('; ');
-    const reply = await generateJSON(buildMacroPrompt(contexts), `Calculate macros for: ${request}`);
-
-    // Positions only line up when the model answered for every item.
-    const macros = Array.isArray(reply) && reply.length === items.length ? reply : [];
+    onProgress({ stage: 'calculating' });
+    const macros = await estimateMacros(items, sources);
 
     return items.map((item, index) => {
-        const fromAI = readMacros(macros[index]);
+        const fromAI = macros[index];
         if (fromAI) {
             const source = sources[index];
             return {
@@ -165,4 +176,4 @@ const analyzeMeal = async (text) => {
     });
 };
 
-module.exports = { analyzeMeal, parseWithoutAI };
+module.exports = { analyzeMeal, parseWithoutAI, parseFoodText, findSource, estimateMacros };
